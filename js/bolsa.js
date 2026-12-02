@@ -15,7 +15,7 @@ export function guardarBolsa(items) {
     nombre: String(item.nombre || 'Accesorio'),
     precio: Number(item.precio) || 0,
     es_desde: Boolean(item.es_desde),
-    imagen: item.imagen || item.imagen_url || '',
+    imagen: item.imagen || item.imagen_url || item.foto || '',
     moneda: item.moneda || 'S/',
     cantidad: Math.max(1, Number(item.cantidad) || 1)
   }));
@@ -31,21 +31,22 @@ export function agregarProductoABolsa(producto, moneda = 'S/') {
   const estado = String(producto.estado || '').toLowerCase().trim();
   if (estado === 'agotado') return obtenerBolsa();
 
+  const urlImagen = producto.imagen || producto.imagen_url || producto.foto || '';
   const bolsa = obtenerBolsa();
   const existente = bolsa.find((item) => String(item.id) === String(producto.id));
 
   if (existente) {
     existente.cantidad = (Number(existente.cantidad) || 1) + 1;
-    if (!existente.imagen && (producto.imagen || producto.imagen_url)) {
-      existente.imagen = producto.imagen || producto.imagen_url;
+    if (!existente.imagen && urlImagen) {
+      existente.imagen = urlImagen;
     }
   } else {
     bolsa.push({
       id: producto.id,
-      nombre: producto.nombre,
+      nombre: producto.nombre || producto.titulo || 'Accesorio',
       precio: Number(producto.precio) || 0,
       es_desde: Boolean(producto.es_desde || producto.mostrar_desde),
-      imagen: producto.imagen || producto.imagen_url || '',
+      imagen: urlImagen,
       moneda: producto.moneda || moneda || 'S/',
       cantidad: 1
     });
@@ -100,11 +101,13 @@ export function generarLinkWhatsApp(numero, mensajeBase, items = obtenerBolsa(),
     const precio = Number(i.precio) || 0;
     const mon = i.moneda || moneda;
     const prefijo = i.es_desde ? 'Desde ' : '';
-    return `• ${cant}x ${i.nombre} (${prefijo}${mon} ${(precio * cant).toFixed(2)})`;
+    const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
+    const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
+    return `• ${cant}x ${i.nombre} (${prefijo}${mon} ${(precio * cant).toFixed(2)})${lineaFoto}`;
   });
 
   const total = calcularSubtotalBolsa(items);
-  const texto = `${base}\n\n${lineas.join('\n')}\n\nTotal estimado: ${mon} ${total.toFixed(2)}`;
+  const texto = `${base}\n\n${lineas.join('\n\n')}\n\nTotal estimado: ${mon} ${total.toFixed(2)}`;
   return `https://wa.me/${limpio}?text=${encodeURIComponent(texto)}`;
 }
 
@@ -118,6 +121,3 @@ export function actualizarContadorUI() {
 if (typeof document !== 'undefined') {
   document.addEventListener('DOMContentLoaded', actualizarContadorUI);
 }
-```[cite: 7, 8]
-
-Si quieres que también actualice `js/catalogo.js` para que importe directamente estas funciones de `./bolsa.js` en lugar de repetir su propia lógica de bolsa, avísame y te lo dejo listo.

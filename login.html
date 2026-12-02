@@ -4,29 +4,77 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Acceso privado — Camila Accesorios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
-  <link rel="stylesheet" href="css/admin.css" />
+  <style>
+    body.login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: var(--bg-page);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-card);
+      padding: 32px 28px 26px;
+      box-shadow: var(--shadow-card);
+    }
+    .login-header { text-align: center; margin-bottom: 22px; }
+    .login-logo {
+      height: 76px;
+      width: auto;
+      max-width: 220px;
+      object-fit: contain;
+      border-radius: 12px;
+      margin: 0 auto 10px;
+      display: block;
+    }
+    .login-header p { margin: 6px 0 0; font-size: 0.88rem; color: var(--text-muted); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.83rem; font-weight: 700; color: var(--text-main); margin-bottom: 6px; }
+    .login-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      background: #fff;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .login-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .btn-pill--full { width: 100%; justify-content: center; margin-top: 4px; cursor: pointer; }
+    .msg-error { min-height: 18px; font-size: 0.82rem; font-weight: 600; color: #c61858; text-align: center; margin-top: 8px; }
+    .login-footer { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); text-align: center; font-size: 0.85rem; }
+    .login-footer a { color: var(--primary); font-weight: 600; }
+  </style>
 </head>
 <body class="login-page">
   <main class="login-card">
     <div class="login-header">
-      <span class="brand-badge">CA</span>
-      <h1>Camila Accesorios</h1>
+      <img src="img/logo.jpeg" alt="Camila Accesorios" class="login-logo" />
       <p>Ingresa con tus credenciales para administrar el catálogo.</p>
     </div>
 
-    <form id="form-login" class="admin-form">
+    <form id="form-login">
       <div class="form-group">
         <label for="email">Correo electrónico</label>
-        <input type="email" id="email" name="email" required autocomplete="email" placeholder="admin@camilaaccesorios.com" />
+        <input type="email" id="email" name="email" class="login-input" required autocomplete="email" placeholder="admin@camilaaccesorios.com" />
       </div>
 
       <div class="form-group">
         <label for="password">Contraseña</label>
-        <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="••••••••" />
+        <input type="password" id="password" name="password" class="login-input" required autocomplete="current-password" placeholder="••••••••" />
       </div>
 
-      <button type="submit" class="btn btn-primary full-width">Ingresar al panel</button>
+      <button type="submit" class="btn-pill btn-pill--full">Ingresar al panel</button>
       <p id="login-error" class="msg-error" role="alert"></p>
     </form>
 
@@ -60,3 +108,5 @@
   </script>
 </body>
 </html>
+
+

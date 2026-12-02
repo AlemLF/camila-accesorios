@@ -13,6 +13,7 @@ let usuariosCache = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   registrarEventosPestanas();
+  registrarEventosBuscador();
 
   perfilActual = await requerirSesionActiva();
   if (!perfilActual) return;
@@ -67,6 +68,9 @@ function activarPestana(targetId) {
     panel.classList.toggle('active', coincide);
     panel.hidden = !coincide;
   });
+
+  actualizarPlaceholderBuscador(targetId);
+  aplicarFiltroBuscador();
 }
 
 function registrarEventosPestanas() {
@@ -85,6 +89,81 @@ function registrarEventosPestanas() {
   activarPestana(inicial);
 }
 
+// ==========================================
+// CUADRO DE BÚSQUEDA POR PESTAÑA ACTIVA
+// ==========================================
+function actualizarPlaceholderBuscador(targetId = '') {
+  const input = document.getElementById('admin-buscador');
+  if (!input) return;
+
+  const placeholders = {
+    'sec-productos': 'Buscar accesorios...',
+    'sec-categorias': 'Buscar categorías...',
+    'sec-faq': 'Buscar preguntas...',
+    'sec-resenas': 'Buscar clientas...',
+    'sec-capturas': 'Buscar capturas...',
+    'sec-config': 'Buscar configuración...',
+    'sec-usuarios': 'Buscar usuarios...'
+  };
+
+  input.placeholder = placeholders[targetId] || 'Buscar accesorios...';
+}
+
+function obtenerTextoBusqueda(termino) {
+  return String(termino || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function aplicarFiltroBuscador() {
+  const input = document.getElementById('admin-buscador');
+  const btnLimpiar = document.getElementById('admin-limpiar-busqueda');
+  if (!input) return;
+
+  const termino = obtenerTextoBusqueda(input.value);
+  if (btnLimpiar) {
+    btnLimpiar.hidden = termino.length === 0;
+  }
+
+  const panelActivo =
+    document.querySelector('.tab-panel.active') ||
+    document.querySelector('.tab-panel:not([hidden])');
+
+  if (!panelActivo) return;
+
+  const filas = panelActivo.querySelectorAll('tbody tr');
+  filas.forEach((tr) => {
+    const esFilaEstado =
+      tr.children.length === 1 && tr.children[0].hasAttribute('colspan');
+    if (esFilaEstado) return;
+
+    const textoFila = obtenerTextoBusqueda(tr.textContent);
+    tr.style.display = !termino || textoFila.includes(termino) ? '' : 'none';
+  });
+
+  const itemsCaptura = panelActivo.querySelectorAll('#grid-admin-capturas .captura-item');
+  itemsCaptura.forEach((item) => {
+    const textoItem = obtenerTextoBusqueda(item.textContent);
+    item.style.display = !termino || textoItem.includes(termino) ? '' : 'none';
+  });
+}
+
+function registrarEventosBuscador() {
+  const input = document.getElementById('admin-buscador');
+  const btnLimpiar = document.getElementById('admin-limpiar-busqueda');
+  if (!input) return;
+
+  input.addEventListener('input', aplicarFiltroBuscador);
+
+  btnLimpiar?.addEventListener('click', () => {
+    input.value = '';
+    aplicarFiltroBuscador();
+    input.focus();
+  });
+}
+
 async function cargarTodo() {
   await Promise.all([
     cargarCategorias(),
@@ -95,6 +174,7 @@ async function cargarTodo() {
     cargarConfiguracion(),
     perfilActual.rol === 'admin' ? cargarUsuarios() : Promise.resolve()
   ]);
+  aplicarFiltroBuscador();
 }
 
 function escapeHtml(texto = '') {
@@ -222,6 +302,8 @@ function renderTablaProductos() {
   tbody.querySelectorAll('[data-del-prod]').forEach((btn) => {
     btn.addEventListener('click', () => eliminarProducto(Number(btn.dataset.delProd)));
   });
+
+  aplicarFiltroBuscador();
 }
 
 function editarProducto(id) {
@@ -341,6 +423,8 @@ function renderTablaCategorias() {
       await cargarCategorias();
     });
   });
+
+  aplicarFiltroBuscador();
 }
 
 // ==========================================
@@ -409,6 +493,8 @@ function renderTablaFAQ() {
       await cargarFAQ();
     });
   });
+
+  aplicarFiltroBuscador();
 }
 
 // ==========================================
@@ -479,6 +565,8 @@ function renderTablaResenas() {
       await cargarResenas();
     });
   });
+
+  aplicarFiltroBuscador();
 }
 
 // ==========================================
@@ -545,6 +633,8 @@ function renderAdminCapturas() {
       await cargarCapturas();
     });
   });
+
+  aplicarFiltroBuscador();
 }
 
 // ==========================================
@@ -632,6 +722,8 @@ function renderTablaUsuarios() {
       await cargarUsuarios();
     });
   });
+
+  aplicarFiltroBuscador();
 }
 
 // ==========================================

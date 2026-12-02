@@ -30,30 +30,55 @@
   <!-- 2. CONTENEDOR PRINCIPAL -->
   <main class="container admin-main">
 
-    <!-- PESTAÑAS -->
-    <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="sec-productos">
-        Productos
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-categorias">
-        Categorías
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-faq">
-        Preguntas frecuentes
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-resenas">
-        Clientas felices
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-capturas">
-        Capturas
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-config">
-        Configuración
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-usuarios" data-tab="sec-usuarios">
-        Usuarios
-      </button>
-    </nav>
+    <!-- PESTAÑAS + CUADRO DE BÚSQUEDA -->
+    <div class="admin-tabs-bar">
+      <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="sec-productos">
+          Productos
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-categorias">
+          Categorías
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-faq">
+          Preguntas frecuentes
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-resenas">
+          Clientas felices
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-capturas">
+          Capturas
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-config">
+          Configuración
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-usuarios" data-tab="sec-usuarios">
+          Usuarios
+        </button>
+      </nav>
+
+      <div class="admin-search-box" role="search">
+        <svg class="admin-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="search"
+          id="admin-buscador"
+          class="admin-search-input"
+          placeholder="Buscar accesorios..."
+          aria-label="Buscar en la pestaña activa"
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          id="admin-limpiar-busqueda"
+          class="admin-search-clear"
+          aria-label="Limpiar búsqueda"
+          title="Limpiar búsqueda"
+          hidden
+        >×</button>
+      </div>
+    </div>
 
     <!-- ========================================== -->
     <!-- 1. PRODUCTOS                               -->

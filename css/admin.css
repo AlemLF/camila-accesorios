@@ -86,9 +86,18 @@ body.admin-body {
   color: var(--primary);
 }
 
-/* 2. CONTENEDOR PRINCIPAL Y PESTAÑAS */
+/* 2. CONTENEDOR PRINCIPAL, PESTAÑAS Y BUSCADOR */
 .admin-main {
   padding-top: 22px;
+}
+
+.admin-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
 }
 
 .admin-tabs {
@@ -96,7 +105,7 @@ body.admin-body {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 0;
   background: transparent;
   border: none;
   padding: 0;
@@ -125,6 +134,81 @@ body.admin-body {
   background-color: var(--primary);
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(228, 24, 120, 0.24);
+}
+
+/* Estilo tipo píldora limpia con lupa gris y borde suave */
+.admin-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 255px;
+  min-width: 210px;
+  margin-left: auto;
+}
+
+.admin-search-icon {
+  position: absolute;
+  left: 13px;
+  width: 15px;
+  height: 15px;
+  color: #8b8692;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.admin-main input[type="search"].admin-search-input {
+  width: 100%;
+  height: 36px;
+  margin-bottom: 0;
+  padding: 6px 30px 6px 36px;
+  border-radius: 999px;
+  border: 1px solid #ece9ee;
+  background-color: #ffffff;
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 400;
+  box-shadow: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-main input[type="search"].admin-search-input::placeholder {
+  color: #96919d;
+  font-weight: 400;
+}
+
+.admin-main input[type="search"].admin-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.admin-main input[type="search"].admin-search-input:focus {
+  outline: none;
+  border-color: #d9cfd8;
+  box-shadow: 0 0 0 3px rgba(228, 24, 120, 0.08);
+}
+
+.admin-search-clear {
+  position: absolute;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: #96919d;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.admin-search-clear:hover {
+  background-color: var(--primary-soft);
+  color: var(--primary);
 }
 
 /* 3. DISTRIBUCIÓN DE DOS COLUMNAS (Formulario ~310px | Tabla flexible) */
@@ -183,7 +267,7 @@ section.tab-panel > div > div {
 .admin-main input[type="email"],
 .admin-main input[type="password"],
 .admin-main input[type="url"],
-.admin-main input[type="search"],
+.admin-main input[type="search"]:not(.admin-search-input),
 .admin-main select,
 .admin-main textarea {
   width: 100%;
@@ -197,7 +281,7 @@ section.tab-panel > div > div {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.admin-main input:focus,
+.admin-main input:not(.admin-search-input):focus,
 .admin-main select:focus,
 .admin-main textarea:focus {
   outline: none;
@@ -295,6 +379,12 @@ section.tab-panel > div > div {
 }
 
 @media (max-width: 920px) {
+  .admin-search-box {
+    flex: 1 1 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
   .admin-grid,
   .panel-grid,
   .admin-two-col,
@@ -307,4 +397,32 @@ section.tab-panel > div > div {
     display: block;
     overflow-x: auto;
   }
+}
+
+/* Amplía la primera columna del diseño de 2 columnas (formulario | listado) */
+.admin-grid,
+.admin-layout,
+.panel-grid,
+.tab-panel > div[style*="grid"],
+section.active > div {
+  grid-template-columns: 420px minmax(0, 1fr) !important;
+}
+
+/* Asegura que en pantallas medianas/móviles vuelva a 1 sola columna */
+@media (max-width: 960px) {
+  .admin-grid,
+  .admin-layout,
+  .panel-grid,
+  .tab-panel > div[style*="grid"],
+  section.active > div {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Ajuste limpio del input de archivo dentro de la tarjeta ensanchada */
+input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.85rem;
 }

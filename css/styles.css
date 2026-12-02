@@ -53,6 +53,16 @@ img {
   max-width: 100%;
 }
 
+.login-logo {
+      height: 220px !important;
+      width: auto !important;
+      max-width: 340px !important;
+      object-fit: contain;
+      border-radius: 14px;
+      margin: 0 auto 12px;
+      display: block;
+    }
+
 .container {
   width: 100%;
   max-width: 1240px;
@@ -899,4 +909,148 @@ img {
   .modal-detalle__grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================================================
+   IMAGEN RESPONSIVA SIN RECORTE EN MODAL "VER DETALLE"
+   ========================================================================== */
+
+/* Contenedor de la imagen dentro del modal de detalle */
+#modal-detalle .detalle-media,
+#modal-detalle .modal-imagen,
+#modal-detalle .product-detail__media,
+#modal-detalle figure {
+  width: 100%;
+  max-height: 65vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #faf7f9;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Imagen adaptativa a su proporción original sin cortar el lazo */
+#detalle-imagen {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 62vh !important;
+  object-fit: contain !important;
+  border-radius: 14px;
+  display: block;
+}
+
+/* En pantallas pequeñas evita que el modal crezca demasiado */
+@media (max-width: 768px) {
+  #modal-detalle .detalle-media,
+  #modal-detalle .modal-imagen,
+  #modal-detalle .product-detail__media,
+  #modal-detalle figure {
+    max-height: 45vh;
+  }
+
+  #detalle-imagen {
+    max-height: 42vh !important;
+  }
+}
+
+/* ==========================================================================
+   BOTÓN Y LUPA DE AUMENTO EN IMAGEN DE DETALLE (#detalle-imagen)
+   ========================================================================== */
+.btn-toggle-lupa {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background-color: #ffffff;
+  color: #333333;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  z-index: 5;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-toggle-lupa:hover {
+  transform: scale(1.05);
+}
+
+.btn-toggle-lupa.is-active {
+  background-color: var(--primary, #e91e63);
+  border-color: var(--primary, #e91e63);
+  color: #ffffff;
+}
+
+.lupa-detalle-lente {
+  position: fixed;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28), inset 0 0 8px rgba(0, 0, 0, 0.12);
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 99999;
+  display: none;
+  transform: translate(-50%, -50%);
+}
+
+/* ==========================================================================
+   VISTA AMPLIADA DE IMAGEN CON BOTÓN CERRAR (×)
+   ========================================================================== */
+.visor-imagen-ampliada {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 12, 16, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 100000;
+}
+
+.visor-imagen-ampliada.is-open {
+  display: flex;
+}
+
+.visor-imagen-ampliada__img {
+  max-width: 92vw;
+  max-height: 88vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  background-color: #ffffff;
+}
+
+.visor-imagen-ampliada__cerrar {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 28px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100001;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.visor-imagen-ampliada__cerrar:hover {
+  background-color: var(--primary, #e91e63);
+  transform: scale(1.06);
 }

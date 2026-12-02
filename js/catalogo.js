@@ -144,7 +144,7 @@ function renderizarBolsa() {
   els.itemsBolsa.querySelectorAll('[data-restar-bolsa]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const lista = leerBolsa();
-      const i = Number(btn.dataset.restar-bolsa);
+      const i = Number(btn.dataset.restarBolsa);
       if (lista[i]) {
         if ((Number(lista[i].cantidad) || 1) > 1) {
           lista[i].cantidad -= 1;
@@ -192,6 +192,12 @@ function configurarEnlaceRedSocial(elementoId, url) {
 async function cargarConfiguracion() {
   aplicarEnlacesContacto();
 
+  const rutaImagenLocal = 'img/banner.jpeg';
+  const heroImg = document.getElementById('hero-imagen');
+  if (heroImg) {
+    heroImg.src = rutaImagenLocal;
+  }
+
   try {
     const [{ data: sitio }, { data: cfg }] = await Promise.all([
       supabase.from('configuracion_sitio').select('*').limit(1).maybeSingle(),
@@ -238,9 +244,9 @@ async function cargarConfiguracion() {
       const heroSub = document.getElementById('hero-subtitulo');
       if (heroSub) heroSub.textContent = data.hero_subtitulo;
     }
-    if (data.hero_imagen) {
-      const heroImg = document.getElementById('hero-imagen');
-      if (heroImg) heroImg.src = data.hero_imagen;
+
+    if (heroImg) {
+      heroImg.src = rutaImagenLocal;
     }
 
     configurarEnlaceRedSocial('footer-instagram', data.url_instagram || data.instagram);
@@ -599,18 +605,22 @@ els.modalDetalle?.addEventListener('click', (e) => {
 els.detalleAgregar?.addEventListener('click', () => {
   if (!state.productoSeleccionado) return;
   const prod = state.productoSeleccionado;
+  const imgProducto = prod.imagen_url || prod.imagen || prod.foto || '';
   const items = leerBolsa();
   const existente = items.find((i) => String(i.id) === String(prod.id));
 
   if (existente) {
     existente.cantidad = (Number(existente.cantidad) || 1) + 1;
+    if (!existente.imagen && imgProducto) {
+      existente.imagen = imgProducto;
+    }
   } else {
     items.push({
       id: prod.id,
       nombre: prod.nombre,
       precio: Number(prod.precio) || 0,
       es_desde: esDesdePrecio(prod),
-      imagen: prod.imagen_url || '',
+      imagen: imgProducto,
       moneda: state.moneda,
       cantidad: 1
     });
@@ -642,10 +652,12 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
     const cant = Number(i.cantidad) || 1;
     const precio = Number(i.precio) || 0;
     const prefijo = i.es_desde ? 'Desde ' : '';
-    return `• ${i.nombre} (x${cant}) - ${prefijo}${formatearPrecio(precio * cant)}`;
+    const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
+    const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
+    return `• ${i.nombre} (x${cant}) - ${prefijo}${formatearPrecio(precio * cant)}${lineaFoto}`;
   });
   const total = items.reduce((acc, i) => acc + (Number(i.precio) || 0) * (Number(i.cantidad) || 1), 0);
-  const texto = `${state.mensajeBaseWa || 'Hola Camila Accesorios, deseo realizar el siguiente pedido:'}\n${lineas.join('\n')}\nTotal estimado: ${formatearPrecio(total)}`;
+  const texto = `${state.mensajeBaseWa || 'Hola Camila Accesorios, deseo realizar el siguiente pedido:'}\n\n${lineas.join('\n\n')}\n\nTotal estimado: ${formatearPrecio(total)}`;
   const numero = String(state.whatsapp || '').replace(/\D/g, '') || '51900000000';
   window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
 });
@@ -726,3 +738,171 @@ els.btnLimpiar?.addEventListener('click', () => {
 });
 
 cargarDatos();
+
+function inicializarLupaDetalle(nivelZoom = 2.4) {
+  const img = els.detalleImg;
+  if (!img) return;
+
+  const contenedor = img.parentElement;
+  if (contenedor && getComputedStyle(contenedor).position === 'static') {
+    contenedor.style.position = 'relative';
+  }
+
+  let lupaActiva = false;
+
+  const btnLupa = document.createElement('button');
+  btnLupa.type = 'button';
+  btnLupa.className = 'btn-toggle-lupa';
+  btnLupa.setAttribute('aria-label', 'Activar o desactivar lupa');
+  btnLupa.setAttribute('title', 'Activar o desactivar lupa');
+  btnLupa.setAttribute('aria-pressed', 'false');
+  btnLupa.innerHTML = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
+  `;
+
+  if (contenedor) {
+    contenedor.appendChild(btnLupa);
+  } else {
+    img.insertAdjacentElement('afterend', btnLupa);
+  }
+
+  const lente = document.createElement('div');
+  lente.className = 'lupa-detalle-lente';
+  document.body.appendChild(lente);
+
+  const ocultarLente = () => {
+    lente.style.display = 'none';
+  };
+
+  const desactivarLupa = () => {
+    lupaActiva = false;
+    btnLupa.classList.remove('is-active');
+    btnLupa.setAttribute('aria-pressed', 'false');
+    img.style.cursor = '';
+    ocultarLente();
+  };
+
+  const activarLupa = () => {
+    lupaActiva = true;
+    btnLupa.classList.add('is-active');
+    btnLupa.setAttribute('aria-pressed', 'true');
+    img.style.cursor = 'zoom-in';
+  };
+
+  btnLupa.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (lupaActiva) {
+      desactivarLupa();
+    } else {
+      activarLupa();
+    }
+  });
+
+  img.addEventListener('mouseenter', () => {
+    if (!lupaActiva || !img.src) return;
+    lente.style.backgroundImage = `url("${img.src}")`;
+    lente.style.display = 'block';
+  });
+
+  img.addEventListener('mousemove', (e) => {
+    if (!lupaActiva) return;
+
+    const rect = img.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
+      ocultarLente();
+      return;
+    }
+
+    if (!lente.style.backgroundImage) {
+      lente.style.backgroundImage = `url("${img.src}")`;
+    }
+
+    lente.style.left = `${e.clientX}px`;
+    lente.style.top = `${e.clientY}px`;
+    lente.style.display = 'block';
+    lente.style.backgroundSize = `${rect.width * nivelZoom}px ${rect.height * nivelZoom}px`;
+
+    const radio = lente.offsetWidth / 2;
+    const bgX = -(x * nivelZoom - radio);
+    const bgY = -(y * nivelZoom - radio);
+    lente.style.backgroundPosition = `${bgX}px ${bgY}px`;
+  });
+
+  img.addEventListener('mouseleave', ocultarLente);
+  els.cerrarDetalle?.addEventListener('click', desactivarLupa);
+  els.modalDetalle?.addEventListener('click', (e) => {
+    if (e.target === els.modalDetalle) desactivarLupa();
+  });
+}
+
+inicializarLupaDetalle(2.4);
+
+function inicializarVisorImagenAmpliada() {
+  const img = els.detalleImg;
+  if (!img) return;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'visor-imagen-ampliada';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Imagen ampliada del producto');
+
+  const btnCerrar = document.createElement('button');
+  btnCerrar.type = 'button';
+  btnCerrar.className = 'visor-imagen-ampliada__cerrar';
+  btnCerrar.setAttribute('aria-label', 'Cerrar imagen ampliada');
+  btnCerrar.setAttribute('title', 'Cerrar');
+  btnCerrar.innerHTML = '&times;';
+
+  const imgAmpliada = document.createElement('img');
+  imgAmpliada.className = 'visor-imagen-ampliada__img';
+  imgAmpliada.alt = '';
+
+  overlay.appendChild(btnCerrar);
+  overlay.appendChild(imgAmpliada);
+  document.body.appendChild(overlay);
+
+  const abrirVisor = () => {
+    if (!img.src) return;
+    imgAmpliada.src = img.src;
+    imgAmpliada.alt = img.alt || 'Vista ampliada';
+    overlay.classList.add('is-open');
+  };
+
+  const cerrarVisor = () => {
+    overlay.classList.remove('is-open');
+    imgAmpliada.src = '';
+  };
+
+  img.addEventListener('click', (e) => {
+    if (e.target.closest('.btn-toggle-lupa')) return;
+    abrirVisor();
+  });
+
+  imgAmpliada.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  btnCerrar.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cerrarVisor();
+  });
+
+  overlay.addEventListener('click', cerrarVisor);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overlay.classList.contains('is-open')) {
+      cerrarVisor();
+    }
+  });
+}
+
+inicializarVisorImagenAmpliada();

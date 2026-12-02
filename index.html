@@ -8,6 +8,49 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+<style>
+    /* 1. Título del Hero: ciruela/magenta intenso como en la referencia */
+    .hero__title,
+    #hero-titulo {
+      font-family: 'Cormorant Garamond', Georgia, serif !important;
+      font-style: italic !important;
+      font-weight: 700 !important;
+      font-size: clamp(3rem, 4.8vw, 4.2rem) !important;
+      line-height: 1.02 !important;
+      color: #7a1252 !important;
+      white-space: normal !important;
+      max-width: 320px !important;
+    }
+
+    /* 2. Eyebrow superior del catálogo */
+    .catalog-eyebrow {
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+      font-style: normal !important;
+      font-weight: 700 !important;
+      font-size: 0.72rem !important;
+      letter-spacing: 0.06em !important;
+      text-transform: uppercase !important;
+      color: #e01476 !important;
+    }
+
+    /* 3. Título del catálogo: marrón-ciruela cálido suave */
+    .catalog-title {
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+      font-style: normal !important;
+      font-weight: 500 !important;
+      font-size: 1.85rem !important;
+      letter-spacing: -0.015em !important;
+      color: #5a424d !important;
+    }
+
+    /* 4. Asterisco decorativo */
+    .catalog-sparkle {
+      color: #e884a7 !important;
+      font-weight: 400 !important;
+      font-size: 1.35rem !important;
+      vertical-align: middle;
+    }
+  </style>
 </head>
 <body>
 
@@ -47,18 +90,13 @@
   <!-- 2. ENCABEZADO PRINCIPAL -->
   <header class="site-header" id="inicio">
     <div class="container header__inner">
-      <a href="#inicio" class="brand">
-        <span class="brand__icon" aria-hidden="true">
-          <svg viewBox="0 0 36 24" fill="currentColor">
-            <path d="M14.5 12L4.2 5.2C2.8 4.3 1 5.3 1 7v10c0 1.7 1.8 2.7 3.2 1.8L14.5 12z" />
-            <path d="M21.5 12l10.3-6.8C33.2 4.3 35 5.3 35 7v10c0 1.7-1.8 2.7-3.2 1.8L21.5 12z" />
-            <rect x="14" y="8" width="8" height="8" rx="3" />
-          </svg>
-        </span>
-        <span class="brand__text">
-          <span class="brand__name" id="brand-name">Camila Accesorios</span>
-          <span class="brand__tagline" id="brand-tagline">HECHO A MANO Y CON AMOR</span>
-        </span>
+      <a href="#inicio" class="brand" style="display:inline-flex;align-items:center;gap:10px;flex-shrink:0;">
+        <img
+          id="brand-logo"
+          src="img/logo.jpeg"
+          alt="Camila Accesorios"
+          style="height:128px !important;width:auto !important;max-width:340px !important;object-fit:contain;border-radius:10px;display:block;"
+        />
       </a>
 
       <nav class="nav-menu" aria-label="Navegación principal">
@@ -96,7 +134,7 @@
 
     <div class="container hero__content">
       <div class="hero__box">
-        <h1 class="hero__title" id="hero-titulo">Accesorios<br />artesanales</h1>
+        <h1 class="hero__title" id="hero-titulo">Lazos<br />Artesanales</h1>
         <p class="hero__subtitle" id="hero-subtitulo">
           Diseños únicos, coloridos y llenos de estilo para cada ocasión.
         </p>
@@ -228,7 +266,7 @@
           <div class="catalog-header__titles">
             <span class="catalog-eyebrow">UN DETALLE PARA CADA MOMENTO</span>
             <h2 class="catalog-title">
-              Catálogo de accesorios <span class="catalog-sparkle" aria-hidden="true">✳</span>
+              Catálogo de Lazos y Accesorios<span class="catalog-sparkle" aria-hidden="true">✳</span>
             </h2>
             <p class="catalog-count" id="contador-resultados">Cargando productos...</p>
           </div>
