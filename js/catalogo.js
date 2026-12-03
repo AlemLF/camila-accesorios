@@ -70,6 +70,22 @@ function formatearPrecio(monto) {
   return `${state.moneda} ${num.toFixed(2)}`;
 }
 
+function obtenerPresentacionProducto(prod) {
+  return String(prod?.presentacion || '').trim();
+}
+
+function formatearPrecioTarjeta(prod) {
+  return esDesdePrecio(prod)
+    ? `Desde ${formatearPrecio(prod.precio)}`
+    : formatearPrecio(prod.precio);
+}
+
+function formatearPrecioConPresentacion(prod) {
+  const base = formatearPrecioTarjeta(prod);
+  const pres = obtenerPresentacionProducto(prod);
+  return pres ? `${base} x ${pres}` : base;
+}
+
 function leerBolsa() {
   try {
     const raw = JSON.parse(localStorage.getItem(CLAVE_BOLSA) || '[]');
@@ -109,13 +125,14 @@ function renderizarBolsa() {
     const cant = Number(item.cantidad) || 1;
     const precio = Number(item.precio) || 0;
     subtotal += cant * precio;
+    const presEtiqueta = item.presentacion ? ` (${item.presentacion})` : '';
 
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--border-light);border-radius:12px;">
         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
           ${item.imagen ? `<img src="${item.imagen}" alt="${item.nombre}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;" />` : ''}
           <div style="min-width:0;">
-            <strong style="display:block;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.nombre}</strong>
+            <strong style="display:block;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.nombre}${presEtiqueta}</strong>
             <small style="color:var(--primary);font-weight:700;">${formatearPrecio(precio)} × ${cant}</small>
           </div>
         </div>
@@ -144,7 +161,7 @@ function renderizarBolsa() {
   els.itemsBolsa.querySelectorAll('[data-restar-bolsa]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const lista = leerBolsa();
-      const i = Number(btn.dataset.restarBolsa);
+      const i = Number(btn.dataset.restar-bolsa);
       if (lista[i]) {
         if ((Number(lista[i].cantidad) || 1) > 1) {
           lista[i].cantidad -= 1;
@@ -458,6 +475,7 @@ function filtrarYOrdenar() {
     const precio = Number(prod.precio) || 0;
     const nombre = (prod.nombre || '').toLowerCase();
     const desc = (prod.descripcion || '').toLowerCase();
+    const pres = (prod.presentacion || '').toLowerCase();
     const q = state.busqueda.trim().toLowerCase();
 
     const pasaCategoria =
@@ -471,7 +489,7 @@ function filtrarYOrdenar() {
       state.colorActivo === 'todos' ||
       coloresProd.includes(state.colorActivo.toLowerCase().trim());
 
-    const pasaBusqueda = !q || nombre.includes(q) || desc.includes(q);
+    const pasaBusqueda = !q || nombre.includes(q) || desc.includes(q) || pres.includes(q);
     const pasaNovedad = !state.soloNovedades || esNovedad(prod);
 
     return pasaCategoria && pasaPrecio && pasaColor && pasaBusqueda && pasaNovedad;
@@ -519,9 +537,7 @@ function renderCatalogo() {
 
   els.grid.innerHTML = filtrados.map((prod) => {
     const imgUrl = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
-    const precioTexto = esDesdePrecio(prod)
-      ? `Desde ${formatearPrecio(prod.precio)}`
-      : formatearPrecio(prod.precio);
+    const precioTexto = formatearPrecioTarjeta(prod);
 
     return `
       <article class="product-card" data-id="${prod.id}">
@@ -552,9 +568,7 @@ function abrirDetalle(prod) {
   els.detalleImg.alt = prod.nombre;
   els.detalleCat.textContent = obtenerNombreCategoria(prod);
   els.detalleTitulo.textContent = prod.nombre;
-  els.detallePrecio.textContent = esDesdePrecio(prod)
-    ? `Desde ${formatearPrecio(prod.precio)}`
-    : formatearPrecio(prod.precio);
+  els.detallePrecio.textContent = formatearPrecioConPresentacion(prod);
   els.detalleDesc.textContent = prod.descripcion || 'Accesorio artesanal hecho con dedicación.';
   els.modalDetalle.hidden = false;
 }
@@ -606,8 +620,13 @@ els.detalleAgregar?.addEventListener('click', () => {
   if (!state.productoSeleccionado) return;
   const prod = state.productoSeleccionado;
   const imgProducto = prod.imagen_url || prod.imagen || prod.foto || '';
+  const presentacionProd = obtenerPresentacionProducto(prod);
   const items = leerBolsa();
-  const existente = items.find((i) => String(i.id) === String(prod.id));
+  const existente = items.find(
+    (i) =>
+      String(i.id) === String(prod.id) &&
+      String(i.presentacion || '') === String(presentacionProd || '')
+  );
 
   if (existente) {
     existente.cantidad = (Number(existente.cantidad) || 1) + 1;
@@ -620,6 +639,7 @@ els.detalleAgregar?.addEventListener('click', () => {
       nombre: prod.nombre,
       precio: Number(prod.precio) || 0,
       es_desde: esDesdePrecio(prod),
+      presentacion: presentacionProd,
       imagen: imgProducto,
       moneda: state.moneda,
       cantidad: 1
@@ -652,9 +672,10 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
     const cant = Number(i.cantidad) || 1;
     const precio = Number(i.precio) || 0;
     const prefijo = i.es_desde ? 'Desde ' : '';
+    const presTexto = i.presentacion ? ` [${i.presentacion}]` : '';
     const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
     const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
-    return `• ${i.nombre} (x${cant}) - ${prefijo}${formatearPrecio(precio * cant)}${lineaFoto}`;
+    return `• ${i.nombre}${presTexto} (x${cant}) - ${prefijo}${formatearPrecio(precio * cant)}${lineaFoto}`;
   });
   const total = items.reduce((acc, i) => acc + (Number(i.precio) || 0) * (Number(i.cantidad) || 1), 0);
   const texto = `${state.mensajeBaseWa || 'Hola Camila Accesorios, deseo realizar el siguiente pedido:'}\n\n${lineas.join('\n\n')}\n\nTotal estimado: ${formatearPrecio(total)}`;

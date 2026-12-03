@@ -39,15 +39,6 @@
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-categorias">
           Categorías
         </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-faq">
-          Preguntas frecuentes
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-resenas">
-          Clientas felices
-        </button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-capturas">
-          Capturas
-        </button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-config">
           Configuración
         </button>
@@ -144,30 +135,55 @@
               </div>
             </div>
 
-            <label for="prod-color">Color</label>
-            <input
-              type="text"
-              id="prod-color"
-              name="prod-color"
-              list="lista-colores-sugeridos"
-              placeholder="Ej. Rojo, Dorado, Rosado, Celeste"
-            />
-            <datalist id="lista-colores-sugeridos">
-              <option value="Rojo"></option>
-              <option value="Dorado"></option>
-              <option value="Plateado"></option>
-              <option value="Rosado"></option>
-              <option value="Fucsia"></option>
-              <option value="Celeste"></option>
-              <option value="Azul"></option>
-              <option value="Blanco"></option>
-              <option value="Negro"></option>
-              <option value="Verde"></option>
-              <option value="Morado"></option>
-              <option value="Lila"></option>
-              <option value="Amarillo"></option>
-              <option value="Coral"></option>
-            </datalist>
+            <div class="form-row">
+              <div>
+                <label for="prod-color">Color</label>
+                <input
+                  type="text"
+                  id="prod-color"
+                  name="prod-color"
+                  list="lista-colores-sugeridos"
+                  placeholder="Ej. Rojo, Dorado"
+                />
+                <datalist id="lista-colores-sugeridos">
+                  <option value="Rojo"></option>
+                  <option value="Dorado"></option>
+                  <option value="Plateado"></option>
+                  <option value="Rosado"></option>
+                  <option value="Fucsia"></option>
+                  <option value="Celeste"></option>
+                  <option value="Azul"></option>
+                  <option value="Blanco"></option>
+                  <option value="Negro"></option>
+                  <option value="Verde"></option>
+                  <option value="Morado"></option>
+                  <option value="Lila"></option>
+                  <option value="Amarillo"></option>
+                  <option value="Coral"></option>
+                </datalist>
+              </div>
+
+              <div>
+                <label for="prod-presentacion">Presentación / Venta</label>
+                <input
+                  type="text"
+                  id="prod-presentacion"
+                  name="prod-presentacion"
+                  list="lista-presentaciones-sugeridas"
+                  placeholder="Ej. Unidad, Docena"
+                />
+                <datalist id="lista-presentaciones-sugeridas">
+                  <option value="Unidad"></option>
+                  <option value="Par"></option>
+                  <option value="Media docena"></option>
+                  <option value="Docena"></option>
+                  <option value="Pack x 3"></option>
+                  <option value="Pack x 6"></option>
+                  <option value="Set"></option>
+                  <option value="Metro"></option>
+                </datalist>
+              </div>
+            </div>
 
             <label>
               <input type="checkbox" id="prod-es-desde" name="prod-es-desde" />
@@ -303,170 +319,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- 3. PREGUNTAS FRECUENTES (FAQ)              -->
-    <!-- ========================================== -->
-    <section id="sec-faq" class="tab-panel" role="tabpanel" hidden>
-      <div class="admin-grid">
-        <div class="admin-card">
-          <h2>Agregar / editar pregunta frecuente</h2>
-
-          <form id="form-faq">
-            <input type="hidden" id="faq-id" name="faq-id" />
-
-            <label for="faq-pregunta">Pregunta</label>
-            <input
-              type="text"
-              id="faq-pregunta"
-              name="faq-pregunta"
-              placeholder="¿Hacen envíos a todo el Perú?"
-              required
-            />
-
-            <label for="faq-respuesta">Respuesta</label>
-            <textarea
-              id="faq-respuesta"
-              name="faq-respuesta"
-              rows="4"
-              placeholder="Sí, realizamos envíos a nivel nacional..."
-              required
-            ></textarea>
-
-            <div class="form-row">
-              <div>
-                <label for="faq-orden">Orden</label>
-                <input type="number" id="faq-orden" name="faq-orden" min="0" value="0" />
-              </div>
-
-              <div>
-                <label for="faq-activa">Estado</label>
-                <select id="faq-activa" name="faq-activa">
-                  <option value="true">Activa</option>
-                  <option value="false">Inactiva</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="admin-topbar-actions">
-              <button type="submit" class="btn btn-primary">Guardar pregunta</button>
-              <button type="button" id="btn-cancelar-faq" class="btn btn-outline">Cancelar</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="admin-card">
-          <h2>Preguntas registradas</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Pregunta y respuesta</th>
-                <th>Orden</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-faq">
-              <tr><td colspan="4">Cargando preguntas...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- 4. CLIENTAS FELICES (RESEÑAS)             -->
-    <!-- ========================================== -->
-    <section id="sec-resenas" class="tab-panel" role="tabpanel" hidden>
-      <div class="admin-card">
-        <h2>Reseñas y comentarios de clientas</h2>
-
-        <label for="filtro-estado-resenas">Filtrar por estado</label>
-        <select id="filtro-estado-resenas" name="filtro-estado-resenas">
-          <option value="todos">Todos</option>
-          <option value="pendiente">Pendientes</option>
-          <option value="aprobado">Aprobados</option>
-          <option value="rechazado">Rechazados</option>
-        </select>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Clienta</th>
-              <th>Comentario</th>
-              <th>Calificación</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-resenas">
-            <tr><td colspan="5">Cargando reseñas...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- 5. CAPTURAS DE WHATSAPP                    -->
-    <!-- ========================================== -->
-    <section id="sec-capturas" class="tab-panel" role="tabpanel" hidden>
-      <div class="admin-grid">
-        <div class="admin-card">
-          <h2>Agregar / editar captura</h2>
-
-          <form id="form-captura">
-            <input type="hidden" id="cap-id" name="cap-id" />
-
-            <label for="cap-archivo">Subir imagen</label>
-            <input
-              type="file"
-              id="cap-archivo"
-              name="cap-archivo"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-            />
-
-            <label for="cap-url">O URL de imagen</label>
-            <input type="url" id="cap-url" name="cap-url" placeholder="https://..." />
-
-            <label for="cap-descripcion">Descripción</label>
-            <input
-              type="text"
-              id="cap-descripcion"
-              name="cap-descripcion"
-              placeholder="Ej. Pedido entregado en Piura"
-            />
-
-            <div class="form-row">
-              <div>
-                <label for="cap-orden">Orden</label>
-                <input type="number" id="cap-orden" name="cap-orden" min="0" value="0" />
-              </div>
-
-              <div>
-                <label for="cap-activa">Estado</label>
-                <select id="cap-activa" name="cap-activa">
-                  <option value="true">Activa</option>
-                  <option value="false">Inactiva</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="admin-topbar-actions">
-              <button type="submit" class="btn btn-primary">Guardar captura</button>
-              <button type="button" id="btn-cancelar-cap" class="btn btn-outline">Cancelar</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="admin-card">
-          <h2>Capturas registradas</h2>
-          <div id="grid-admin-capturas">
-            <p>Cargando capturas...</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================================== -->
-    <!-- 6. CONFIGURACIÓN DEL SITIO                 -->
+    <!-- 3. CONFIGURACIÓN DEL SITIO                 -->
     <!-- ========================================== -->
     <section id="sec-config" class="tab-panel" role="tabpanel" hidden>
       <div class="admin-card">
@@ -526,7 +379,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- 7. USUARIOS Y ROLES (SOLO ADMIN)           -->
+    <!-- 4. USUARIOS Y ROLES (SOLO ADMIN)           -->
     <!-- ========================================== -->
     <section id="sec-usuarios" class="tab-panel" role="tabpanel" hidden>
       <div class="admin-card">

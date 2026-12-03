@@ -6,9 +6,6 @@ const BUCKET_MEDIA = 'camila-media';
 let perfilActual = null;
 let categoriasCache = [];
 let productosCache = [];
-let faqCache = [];
-let resenasCache = [];
-let capturasCache = [];
 let usuariosCache = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -99,9 +96,6 @@ function actualizarPlaceholderBuscador(targetId = '') {
   const placeholders = {
     'sec-productos': 'Buscar accesorios...',
     'sec-categorias': 'Buscar categorías...',
-    'sec-faq': 'Buscar preguntas...',
-    'sec-resenas': 'Buscar clientas...',
-    'sec-capturas': 'Buscar capturas...',
     'sec-config': 'Buscar configuración...',
     'sec-usuarios': 'Buscar usuarios...'
   };
@@ -142,12 +136,6 @@ function aplicarFiltroBuscador() {
     const textoFila = obtenerTextoBusqueda(tr.textContent);
     tr.style.display = !termino || textoFila.includes(termino) ? '' : 'none';
   });
-
-  const itemsCaptura = panelActivo.querySelectorAll('#grid-admin-capturas .captura-item');
-  itemsCaptura.forEach((item) => {
-    const textoItem = obtenerTextoBusqueda(item.textContent);
-    item.style.display = !termino || textoItem.includes(termino) ? '' : 'none';
-  });
 }
 
 function registrarEventosBuscador() {
@@ -168,9 +156,6 @@ async function cargarTodo() {
   await Promise.all([
     cargarCategorias(),
     cargarProductos(),
-    cargarFAQ(),
-    cargarResenas(),
-    cargarCapturas(),
     cargarConfiguracion(),
     perfilActual.rol === 'admin' ? cargarUsuarios() : Promise.resolve()
   ]);
@@ -195,7 +180,7 @@ function generarSlug(texto = '') {
     .replace(/^-+|-+$/g, '');
 }
 
-function formatearColor(valor = '') {
+function formatearTextoCapitalizado(valor = '') {
   const limpio = String(valor || '').trim().replace(/\s+/g, ' ');
   if (!limpio) return null;
   return limpio
@@ -270,7 +255,8 @@ function renderTablaProductos() {
   }
 
   tbody.innerHTML = productosCache.map((p) => {
-    const precioFmt = `${p.es_desde ? 'Desde ' : ''}${Number(p.precio).toFixed(2)}`;
+    const presentacionTxt = p.presentacion ? ` · ${escapeHtml(p.presentacion)}` : '';
+    const precioFmt = `${p.es_desde ? 'Desde ' : ''}${Number(p.precio).toFixed(2)}${presentacionTxt}`;
     const catNombre = p.categorias?.nombre || p.categoria || 'Sin categoría';
     return `
       <tr>
@@ -328,6 +314,9 @@ function editarProducto(id) {
   const colorInput = document.getElementById('prod-color');
   if (colorInput) colorInput.value = prod.color || '';
 
+  const presentacionInput = document.getElementById('prod-presentacion');
+  if (presentacionInput) presentacionInput.value = prod.presentacion || '';
+
   activarPestana('sec-productos');
 }
 
@@ -336,8 +325,12 @@ function resetFormProducto() {
   if (tituloEl) tituloEl.textContent = 'Agregar producto';
   document.getElementById('form-producto')?.reset();
   document.getElementById('prod-id').value = '';
+
   const colorInput = document.getElementById('prod-color');
   if (colorInput) colorInput.value = '';
+
+  const presentacionInput = document.getElementById('prod-presentacion');
+  if (presentacionInput) presentacionInput.value = '';
 }
 
 async function eliminarProducto(id) {
@@ -428,217 +421,7 @@ function renderTablaCategorias() {
 }
 
 // ==========================================
-// 3. PREGUNTAS FRECUENTES (FAQ)
-// ==========================================
-async function cargarFAQ() {
-  const { data, error } = await supabase
-    .from('preguntas_frecuentes')
-    .select('*')
-    .order('orden', { ascending: true })
-    .order('id', { ascending: true });
-
-  if (error) {
-    console.error('Error cargando FAQ:', error);
-    return;
-  }
-
-  faqCache = data || [];
-  renderTablaFAQ();
-}
-
-function renderTablaFAQ() {
-  const tbody = document.getElementById('tbody-faq');
-  if (!tbody) return;
-
-  if (!faqCache.length) {
-    tbody.innerHTML = '<tr><td colspan="4">No hay preguntas registradas.</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = faqCache.map((f) => `
-    <tr>
-      <td>
-        <strong>${escapeHtml(f.pregunta)}</strong><br>
-        <small>${escapeHtml(f.respuesta)}</small>
-      </td>
-      <td>${f.orden}</td>
-      <td>${f.activa ? 'Activa' : 'Inactiva'}</td>
-      <td>
-        <button type="button" class="btn btn-outline btn-sm" data-edit-faq="${f.id}">Editar</button>
-        <button type="button" class="btn btn-danger btn-sm" data-del-faq="${f.id}">Eliminar</button>
-      </td>
-    </tr>
-  `).join('');
-
-  tbody.querySelectorAll('[data-edit-faq]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = faqCache.find((f) => f.id === Number(btn.dataset.editFaq));
-      if (!item) return;
-      document.getElementById('faq-id').value = item.id;
-      document.getElementById('faq-pregunta').value = item.pregunta;
-      document.getElementById('faq-respuesta').value = item.respuesta;
-      document.getElementById('faq-orden').value = item.orden;
-      document.getElementById('faq-activa').value = String(item.activa);
-    });
-  });
-
-  tbody.querySelectorAll('[data-del-faq]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('¿Eliminar esta pregunta frecuente?')) return;
-      const { error } = await supabase.from('preguntas_frecuentes').delete().eq('id', Number(btn.dataset.delFaq));
-      if (error) {
-        alert('Error al eliminar FAQ: ' + error.message);
-        return;
-      }
-      await cargarFAQ();
-    });
-  });
-
-  aplicarFiltroBuscador();
-}
-
-// ==========================================
-// 4. CLIENTAS FELICES (RESEÑAS)
-// ==========================================
-async function cargarResenas() {
-  const { data, error } = await supabase
-    .from('resenas')
-    .select('*')
-    .order('creado_en', { ascending: false });
-
-  if (error) {
-    console.error('Error cargando reseñas:', error);
-    return;
-  }
-
-  resenasCache = data || [];
-  renderTablaResenas();
-}
-
-function renderTablaResenas() {
-  const tbody = document.getElementById('tbody-resenas');
-  const filtro = document.getElementById('filtro-estado-resenas')?.value || 'todos';
-  if (!tbody) return;
-
-  const filtradas = resenasCache.filter((r) => filtro === 'todos' || r.estado === filtro);
-
-  if (!filtradas.length) {
-    tbody.innerHTML = '<tr><td colspan="5">No hay comentarios en este estado.</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = filtradas.map((r) => `
-    <tr>
-      <td><strong>${escapeHtml(r.autor_visible)}</strong></td>
-      <td>${escapeHtml(r.comentario)}</td>
-      <td>${'★'.repeat(r.calificacion)} (${r.calificacion})</td>
-      <td><strong>${escapeHtml(r.estado)}</strong></td>
-      <td>
-        <button type="button" class="btn btn-primary btn-sm" data-estado-resena="${r.id}" data-nuevo-estado="aprobado">Aprobar</button>
-        <button type="button" class="btn btn-outline btn-sm" data-estado-resena="${r.id}" data-nuevo-estado="rechazado">Rechazar</button>
-        <button type="button" class="btn btn-danger btn-sm" data-del-resena="${r.id}">Eliminar</button>
-      </td>
-    </tr>
-  `).join('');
-
-  tbody.querySelectorAll('[data-estado-resena]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const id = Number(btn.dataset.estadoResena);
-      const estado = btn.dataset.nuevoEstado;
-      const { error } = await supabase.from('resenas').update({ estado }).eq('id', id);
-      if (error) {
-        alert('Error al actualizar reseña: ' + error.message);
-        return;
-      }
-      await cargarResenas();
-    });
-  });
-
-  tbody.querySelectorAll('[data-del-resena]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('¿Eliminar este comentario definitivamente?')) return;
-      const { error } = await supabase.from('resenas').delete().eq('id', Number(btn.dataset.delResena));
-      if (error) {
-        alert('Error al eliminar comentario: ' + error.message);
-        return;
-      }
-      await cargarResenas();
-    });
-  });
-
-  aplicarFiltroBuscador();
-}
-
-// ==========================================
-// 5. CAPTURAS DE WHATSAPP
-// ==========================================
-async function cargarCapturas() {
-  const { data, error } = await supabase
-    .from('capturas_whatsapp')
-    .select('*')
-    .order('orden', { ascending: true })
-    .order('id', { ascending: false });
-
-  if (error) {
-    console.error('Error cargando capturas:', error);
-    return;
-  }
-
-  capturasCache = data || [];
-  renderAdminCapturas();
-}
-
-function renderAdminCapturas() {
-  const grid = document.getElementById('grid-admin-capturas');
-  if (!grid) return;
-
-  if (!capturasCache.length) {
-    grid.innerHTML = '<p class="texto-suave">No hay capturas registradas.</p>';
-    return;
-  }
-
-  grid.innerHTML = capturasCache.map((c) => `
-    <div class="captura-item">
-      <img src="${escapeHtml(c.imagen_url)}" alt="${escapeHtml(c.descripcion || 'Captura')}" />
-      <p>${escapeHtml(c.descripcion || 'Sin descripción')}</p>
-      <small>Orden: ${c.orden} · ${c.activa ? 'Activa' : 'Inactiva'}</small>
-      <div class="form-actions">
-        <button type="button" class="btn btn-outline btn-sm" data-edit-cap="${c.id}">Editar</button>
-        <button type="button" class="btn btn-danger btn-sm" data-del-cap="${c.id}">Eliminar</button>
-      </div>
-    </div>
-  `).join('');
-
-  grid.querySelectorAll('[data-edit-cap]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const cap = capturasCache.find((item) => item.id === Number(btn.dataset.editCap));
-      if (!cap) return;
-      document.getElementById('cap-id').value = cap.id;
-      document.getElementById('cap-url').value = cap.imagen_url || '';
-      document.getElementById('cap-descripcion').value = cap.descripcion || '';
-      document.getElementById('cap-orden').value = cap.orden ?? 0;
-      document.getElementById('cap-activa').value = String(cap.activa);
-      document.getElementById('cap-archivo').value = '';
-    });
-  });
-
-  grid.querySelectorAll('[data-del-cap]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('¿Eliminar esta captura?')) return;
-      const { error } = await supabase.from('capturas_whatsapp').delete().eq('id', Number(btn.dataset.delCap));
-      if (error) {
-        alert('Error al eliminar captura: ' + error.message);
-        return;
-      }
-      await cargarCapturas();
-    });
-  });
-
-  aplicarFiltroBuscador();
-}
-
-// ==========================================
-// 6. CONFIGURACIÓN DEL SITIO
+// 3. CONFIGURACIÓN DEL SITIO
 // ==========================================
 async function cargarConfiguracion() {
   const { data, error } = await supabase
@@ -660,7 +443,7 @@ async function cargarConfiguracion() {
 }
 
 // ==========================================
-// 7. USUARIOS Y ROLES (SOLO ADMIN)
+// 4. USUARIOS Y ROLES (SOLO ADMIN)
 // ==========================================
 async function cargarUsuarios() {
   const { data, error } = await supabase
@@ -756,7 +539,9 @@ function registrarEventosFormularios() {
       const categoriaRaw = document.getElementById('prod-categoria').value;
       const esDesde = document.getElementById('prod-es-desde').checked;
       const destacado = document.getElementById('prod-destacado').checked;
-      const colorVal = formatearColor(document.getElementById('prod-color')?.value || '');
+      const colorVal = formatearTextoCapitalizado(document.getElementById('prod-color')?.value || '');
+      const presentacionVal =
+        formatearTextoCapitalizado(document.getElementById('prod-presentacion')?.value || '') || 'Unidad';
 
       const payload = {
         nombre: document.getElementById('prod-nombre').value.trim(),
@@ -770,6 +555,7 @@ function registrarEventosFormularios() {
         novedad: destacado,
         es_novedad: destacado,
         color: colorVal,
+        presentacion: presentacionVal,
         descripcion: document.getElementById('prod-descripcion').value.trim() || null,
         imagen_url
       };
@@ -823,88 +609,6 @@ function registrarEventosFormularios() {
   document.getElementById('btn-cancelar-cat')?.addEventListener('click', () => {
     document.getElementById('form-categoria')?.reset();
     document.getElementById('cat-id').value = '';
-  });
-
-  // Submit FAQ
-  document.getElementById('form-faq')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = document.getElementById('faq-id').value;
-    const payload = {
-      pregunta: document.getElementById('faq-pregunta').value.trim(),
-      respuesta: document.getElementById('faq-respuesta').value.trim(),
-      orden: Number(document.getElementById('faq-orden').value || 0),
-      activa: document.getElementById('faq-activa').value === 'true'
-    };
-
-    const { error } = id
-      ? await supabase.from('preguntas_frecuentes').update(payload).eq('id', Number(id))
-      : await supabase.from('preguntas_frecuentes').insert([payload]);
-
-    if (error) {
-      alert('Error al guardar pregunta: ' + error.message);
-      return;
-    }
-
-    e.target.reset();
-    document.getElementById('faq-id').value = '';
-    await cargarFAQ();
-    alert('Pregunta frecuente guardada.');
-  });
-
-  document.getElementById('btn-cancelar-faq')?.addEventListener('click', () => {
-    document.getElementById('form-faq')?.reset();
-    document.getElementById('faq-id').value = '';
-  });
-
-  // Filtro estado reseñas
-  document.getElementById('filtro-estado-resenas')?.addEventListener('change', renderTablaResenas);
-
-  // Submit captura
-  document.getElementById('form-captura')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const submitBtn = e.target.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-
-    try {
-      const id = document.getElementById('cap-id').value;
-      const archivo = document.getElementById('cap-archivo').files[0];
-      let imagen_url = document.getElementById('cap-url').value.trim() || null;
-
-      if (archivo) {
-        imagen_url = await subirImagenMedia(archivo, 'capturas');
-      }
-
-      if (!imagen_url) {
-        throw new Error('Debes subir una imagen o indicar una URL.');
-      }
-
-      const payload = {
-        imagen_url,
-        descripcion: document.getElementById('cap-descripcion').value.trim() || null,
-        orden: Number(document.getElementById('cap-orden').value || 0),
-        activa: document.getElementById('cap-activa').value === 'true'
-      };
-
-      const { error } = id
-        ? await supabase.from('capturas_whatsapp').update(payload).eq('id', Number(id))
-        : await supabase.from('capturas_whatsapp').insert([payload]);
-
-      if (error) throw error;
-
-      e.target.reset();
-      document.getElementById('cap-id').value = '';
-      await cargarCapturas();
-      alert('Captura guardada.');
-    } catch (err) {
-      alert('Error al guardar captura: ' + err.message);
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
-
-  document.getElementById('btn-cancelar-cap')?.addEventListener('click', () => {
-    document.getElementById('form-captura')?.reset();
-    document.getElementById('cap-id').value = '';
   });
 
   // Submit configuración
