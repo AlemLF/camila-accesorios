@@ -96,17 +96,18 @@ function leerBolsa() {
 }
 
 function guardarBolsa(items) {
-  localStorage.setItem(CLAVE_BOLSA, JSON.stringify(items));
-  const totalUnidades = items.reduce((acc, item) => acc + (Number(item.cantidad) || 1), 0);
+  const listaActualizada = Array.isArray(items) ? items : [];
+  localStorage.setItem(CLAVE_BOLSA, JSON.stringify(listaActualizada));
+  const totalUnidades = listaActualizada.reduce((acc, item) => acc + (Number(item.cantidad) || 1), 0);
   if (els.contadorBolsa) {
     els.contadorBolsa.textContent = String(totalUnidades);
   }
-  window.dispatchEvent(new CustomEvent('bolsa-actualizada', { detail: items }));
+  window.dispatchEvent(new CustomEvent('bolsa-actualizada', { detail: listaActualizada }));
 }
 
 function renderizarBolsa() {
-  const items = leerBolsa();
-  const totalUnidades = items.reduce((acc, item) => acc + (Number(item.cantidad) || 1), 0);
+  const listaActual = leerBolsa();
+  const totalUnidades = listaActual.reduce((acc, item) => acc + (Number(item.cantidad) || 1), 0);
 
   if (els.contadorBolsa) {
     els.contadorBolsa.textContent = String(totalUnidades);
@@ -114,14 +115,14 @@ function renderizarBolsa() {
 
   if (!els.itemsBolsa) return;
 
-  if (!items.length) {
+  if (!listaActual.length) {
     els.itemsBolsa.innerHTML = '<p class="empty-state">Tu bolsa está vacía.</p>';
     if (els.totalBolsa) els.totalBolsa.textContent = formatearPrecio(0);
     return;
   }
 
   let subtotal = 0;
-  els.itemsBolsa.innerHTML = items.map((item, idx) => {
+  els.itemsBolsa.innerHTML = listaActual.map((item, idx) => {
     const cant = Number(item.cantidad) || 1;
     const precio = Number(item.precio) || 0;
     subtotal += cant * precio;
@@ -151,8 +152,10 @@ function renderizarBolsa() {
   els.itemsBolsa.querySelectorAll('[data-sumar-bolsa]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const lista = leerBolsa();
-      const i = Number(btn.dataset.sumarBolsa);
-      if (lista[i]) lista[i].cantidad = (Number(lista[i].cantidad) || 1) + 1;
+      const idx = Number(btn.dataset.sumarBolsa);
+      if (lista[idx]) {
+        lista[idx].cantidad = (Number(lista[idx].cantidad) || 1) + 1;
+      }
       guardarBolsa(lista);
       renderizarBolsa();
     });
@@ -161,12 +164,13 @@ function renderizarBolsa() {
   els.itemsBolsa.querySelectorAll('[data-restar-bolsa]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const lista = leerBolsa();
-      const i = Number(btn.dataset.restar-bolsa);
-      if (lista[i]) {
-        if ((Number(lista[i].cantidad) || 1) > 1) {
-          lista[i].cantidad -= 1;
+      const idx = Number(btn.dataset.restarBolsa);
+      if (lista[idx]) {
+        const cantActual = Number(lista[idx].cantidad) || 1;
+        if (cantActual > 1) {
+          lista[idx].cantidad = cantActual - 1;
         } else {
-          lista.splice(i, 1);
+          lista.splice(idx, 1);
         }
       }
       guardarBolsa(lista);

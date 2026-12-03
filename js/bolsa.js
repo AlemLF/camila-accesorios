@@ -15,6 +15,7 @@ export function guardarBolsa(items) {
     nombre: String(item.nombre || 'Accesorio'),
     precio: Number(item.precio) || 0,
     es_desde: Boolean(item.es_desde),
+    presentacion: String(item.presentacion || '').trim(),
     imagen: item.imagen || item.imagen_url || item.foto || '',
     moneda: item.moneda || 'S/',
     cantidad: Math.max(1, Number(item.cantidad) || 1)
@@ -32,51 +33,62 @@ export function agregarProductoABolsa(producto, moneda = 'S/') {
   if (estado === 'agotado') return obtenerBolsa();
 
   const urlImagen = producto.imagen || producto.imagen_url || producto.foto || '';
-  const bolsa = obtenerBolsa();
-  const existente = bolsa.find((item) => String(item.id) === String(producto.id));
+  const presentacionProd = String(producto.presentacion || '').trim();
+  const listaActual = obtenerBolsa();
+  const existente = listaActual.find(
+    (item) =>
+      String(item.id) === String(producto.id) &&
+      String(item.presentacion || '') === presentacionProd
+  );
 
   if (existente) {
     existente.cantidad = (Number(existente.cantidad) || 1) + 1;
     if (!existente.imagen && urlImagen) {
       existente.imagen = urlImagen;
     }
+    if (!existente.presentacion && presentacionProd) {
+      existente.presentacion = presentacionProd;
+    }
   } else {
-    bolsa.push({
+    listaActual.push({
       id: producto.id,
       nombre: producto.nombre || producto.titulo || 'Accesorio',
       precio: Number(producto.precio) || 0,
       es_desde: Boolean(producto.es_desde || producto.mostrar_desde),
+      presentacion: presentacionProd,
       imagen: urlImagen,
       moneda: producto.moneda || moneda || 'S/',
       cantidad: 1
     });
   }
 
-  return guardarBolsa(bolsa);
+  return guardarBolsa(listaActual);
 }
 
 export function actualizarCantidadItem(indice, delta) {
-  const bolsa = obtenerBolsa();
-  const item = bolsa[indice];
-  if (!item) return bolsa;
+  const listaActual = obtenerBolsa();
+  const i = Number(indice);
+  const item = listaActual[i];
+  if (!item) return listaActual;
 
   const nuevaCantidad = (Number(item.cantidad) || 1) + Number(delta || 0);
   if (nuevaCantidad <= 0) {
-    bolsa.splice(indice, 1);
+    listaActual.splice(i, 1);
   } else {
     item.cantidad = nuevaCantidad;
   }
 
-  return guardarBolsa(bolsa);
+  return guardarBolsa(listaActual);
 }
 
 export function eliminarItemBolsa(indice) {
-  const bolsa = obtenerBolsa();
-  if (indice >= 0 && indice < bolsa.length) {
-    bolsa.splice(indice, 1);
-    return guardarBolsa(bolsa);
+  const listaActual = obtenerBolsa();
+  const i = Number(indice);
+  if (i >= 0 && i < listaActual.length) {
+    listaActual.splice(i, 1);
+    return guardarBolsa(listaActual);
   }
-  return bolsa;
+  return listaActual;
 }
 
 export function vaciarBolsa() {
@@ -101,9 +113,10 @@ export function generarLinkWhatsApp(numero, mensajeBase, items = obtenerBolsa(),
     const precio = Number(i.precio) || 0;
     const mon = i.moneda || moneda;
     const prefijo = i.es_desde ? 'Desde ' : '';
+    const presTexto = i.presentacion ? ` [${i.presentacion}]` : '';
     const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
     const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
-    return `• ${cant}x ${i.nombre} (${prefijo}${mon} ${(precio * cant).toFixed(2)})${lineaFoto}`;
+    return `• ${cant}x ${i.nombre}${presTexto} (${prefijo}${mon} ${(precio * cant).toFixed(2)})${lineaFoto}`;
   });
 
   const total = calcularSubtotalBolsa(items);
