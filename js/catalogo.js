@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js';
 
-const CLAVE_BOLSA = 'camila_accesorios_bolsa_v1';
+const CLAVE_BOLSA = 'camila_accesorios_bolsa_sesion_v1';
+const CLAVE_BOLSA_LEGADO = 'camila_accesorios_bolsa_v1';
 const CLAVE_FAVORITOS = 'camila_accesorios_favoritos_v1';
 const CLAVE_VISTOS = 'camila_accesorios_vistos_v1';
 const MAX_VISTOS = 4;
@@ -72,6 +73,7 @@ const els = {
 };
 
 let toastTimer = null;
+let contenedorAccionesDetalle = null;
 let btnConsultarModelo = null;
 let btnFavoritoModal = null;
 let btnFiltroFavoritos = null;
@@ -147,6 +149,52 @@ function actualizarControlesFavoritosUI() {
   }
 }
 
+function inicializarAccionesDetalle() {
+  if (!els.detalleAgregar) return;
+
+  if (!contenedorAccionesDetalle) {
+    contenedorAccionesDetalle = document.createElement('div');
+    contenedorAccionesDetalle.className = 'modal-detalle__acciones';
+
+    const padre = els.detalleAgregar.parentElement;
+    if (padre) {
+      padre.insertBefore(contenedorAccionesDetalle, els.detalleAgregar);
+      contenedorAccionesDetalle.appendChild(els.detalleAgregar);
+    }
+  }
+
+  if (!btnConsultarModelo) {
+    btnConsultarModelo = document.createElement('button');
+    btnConsultarModelo.type = 'button';
+    btnConsultarModelo.id = 'detalle-consultar-modelo';
+    btnConsultarModelo.className = 'btn-consultar-modelo';
+    btnConsultarModelo.textContent = 'Consultar este modelo';
+
+    btnConsultarModelo.addEventListener('click', () => {
+      if (!state.productoSeleccionado) return;
+      consultarModeloPorWhatsApp(state.productoSeleccionado);
+    });
+
+    contenedorAccionesDetalle.appendChild(btnConsultarModelo);
+  }
+
+  if (!btnFavoritoModal) {
+    btnFavoritoModal = document.createElement('button');
+    btnFavoritoModal.type = 'button';
+    btnFavoritoModal.id = 'detalle-favorito';
+    btnFavoritoModal.className = 'btn-favorito-modal';
+    btnFavoritoModal.setAttribute('aria-pressed', 'false');
+    btnFavoritoModal.textContent = '♡ Guardar favorito';
+
+    btnFavoritoModal.addEventListener('click', () => {
+      if (!state.productoSeleccionado) return;
+      alternarFavorito(state.productoSeleccionado);
+    });
+
+    contenedorAccionesDetalle.appendChild(btnFavoritoModal);
+  }
+}
+
 function inicializarControlesFavoritosYRecientes() {
   state.favoritosIds = leerListaLocal(CLAVE_FAVORITOS);
   state.vistosIds = leerListaLocal(CLAVE_VISTOS).slice(0, MAX_VISTOS);
@@ -194,22 +242,7 @@ function inicializarControlesFavoritosYRecientes() {
     els.grid.insertAdjacentElement('beforebegin', seccionVistosRecientes);
   }
 
-  if (els.detalleAgregar && !btnFavoritoModal) {
-    btnFavoritoModal = document.createElement('button');
-    btnFavoritoModal.type = 'button';
-    btnFavoritoModal.id = 'detalle-favorito';
-    btnFavoritoModal.className = 'btn-favorito-modal';
-    btnFavoritoModal.setAttribute('aria-pressed', 'false');
-    btnFavoritoModal.textContent = '♡ Guardar favorito';
-
-    btnFavoritoModal.addEventListener('click', () => {
-      if (!state.productoSeleccionado) return;
-      alternarFavorito(state.productoSeleccionado);
-    });
-
-    els.detalleAgregar.insertAdjacentElement('afterend', btnFavoritoModal);
-  }
-
+  inicializarAccionesDetalle();
   actualizarControlesFavoritosUI();
 }
 
@@ -334,26 +367,16 @@ function consultarModeloPorWhatsApp(prod) {
   window.open(construirUrlWhatsApp(mensaje), '_blank', 'noopener,noreferrer');
 }
 
-function inicializarBotonConsultarModelo() {
-  if (!els.detalleAgregar || btnConsultarModelo) return;
-
-  btnConsultarModelo = document.createElement('button');
-  btnConsultarModelo.type = 'button';
-  btnConsultarModelo.id = 'detalle-consultar-modelo';
-  btnConsultarModelo.className = 'btn-consultar-modelo';
-  btnConsultarModelo.textContent = 'Consultar este modelo';
-
-  btnConsultarModelo.addEventListener('click', () => {
-    if (!state.productoSeleccionado) return;
-    consultarModeloPorWhatsApp(state.productoSeleccionado);
-  });
-
-  els.detalleAgregar.insertAdjacentElement('afterend', btnConsultarModelo);
+function limpiarBolsaLegada() {
+  try {
+    localStorage.removeItem(CLAVE_BOLSA_LEGADO);
+  } catch (_) {}
 }
 
 function leerBolsa() {
+  limpiarBolsaLegada();
   try {
-    const raw = JSON.parse(localStorage.getItem(CLAVE_BOLSA) || '[]');
+    const raw = JSON.parse(sessionStorage.getItem(CLAVE_BOLSA) || '[]');
     return Array.isArray(raw) ? raw : [];
   } catch (_) {
     return [];
@@ -361,6 +384,7 @@ function leerBolsa() {
 }
 
 function guardarBolsa(items) {
+  limpiarBolsaLegada();
   const listaActualizada = (Array.isArray(items) ? items : []).map((item) => ({
     id: item.id,
     nombre: String(item.nombre || 'Accesorio'),
@@ -368,17 +392,37 @@ function guardarBolsa(items) {
     es_desde: Boolean(item.es_desde),
     presentacion: String(item.presentacion || '').trim(),
     imagen: item.imagen || item.imagen_url || item.foto || '',
-    moneda: item.moneda || state.moneda || 'S/',
+    moneda: String(item.moneda || state.moneda || 'S/').trim() || 'S/',
     cantidad: Math.max(1, Number(item.cantidad) || 1)
   }));
 
-  localStorage.setItem(CLAVE_BOLSA, JSON.stringify(listaActualizada));
+  try {
+    sessionStorage.setItem(CLAVE_BOLSA, JSON.stringify(listaActualizada));
+  } catch (_) {}
+
   const totalUnidades = listaActualizada.reduce((acc, item) => acc + (Number(item.cantidad) || 1), 0);
   if (els.contadorBolsa) {
     els.contadorBolsa.textContent = String(totalUnidades);
   }
   window.dispatchEvent(new CustomEvent('bolsa-actualizada', { detail: listaActualizada }));
   return listaActualizada;
+}
+
+function vaciarBolsa() {
+  limpiarBolsaLegada();
+  try {
+    sessionStorage.removeItem(CLAVE_BOLSA);
+  } catch (_) {}
+
+  if (els.contadorBolsa) {
+    els.contadorBolsa.textContent = '0';
+  }
+  if (els.totalBolsa) {
+    els.totalBolsa.textContent = formatearPrecio(0);
+  }
+
+  renderizarBolsa();
+  window.dispatchEvent(new CustomEvent('bolsa-actualizada', { detail: [] }));
 }
 
 function agregarProductoRapido(prod, cantidad = 1) {
@@ -550,8 +594,14 @@ async function cargarConfiguracion() {
     const data = { ...(cfg || {}), ...(sitio || {}) };
     if (!data || !Object.keys(data).length) return;
 
-    const moneda = data.moneda_simbolo || data.moneda;
-    if (moneda) state.moneda = moneda;
+    const moneda = String(data.moneda_simbolo || data.moneda || '').trim();
+    if (moneda) {
+      state.moneda = moneda;
+      const bolsaGuardada = leerBolsa();
+      if (bolsaGuardada.length) {
+        guardarBolsa(bolsaGuardada.map((item) => ({ ...item, moneda })));
+      }
+    }
 
     const wa = data.whatsapp_numero || data.whatsapp;
     if (wa) {
@@ -669,6 +719,7 @@ function configurarRangoPrecio() {
 }
 
 async function cargarDatos() {
+  limpiarBolsaLegada();
   inicializarControlesFavoritosYRecientes();
   await cargarConfiguracion();
 
@@ -934,7 +985,6 @@ function renderCatalogo() {
 }
 
 function abrirDetalle(prod) {
-  inicializarBotonConsultarModelo();
   inicializarControlesFavoritosYRecientes();
   state.productoSeleccionado = prod;
   els.detalleImg.src = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
@@ -1017,6 +1067,7 @@ els.drawerBolsa?.addEventListener('click', (e) => {
 els.btnEnviarWhatsapp?.addEventListener('click', () => {
   const items = leerBolsa();
   if (!items.length) return;
+
   const lineas = items.map((i) => {
     const cant = Number(i.cantidad) || 1;
     const precioUnit = Number(i.precio) || 0;
@@ -1029,9 +1080,13 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
     const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
     return `• ${cant}x ${i.nombre}${presTexto} → ${formatearPrecio(subtotalItem)}${lineaFoto}`;
   });
+
   const total = items.reduce((acc, i) => acc + (Number(i.precio) || 0) * (Number(i.cantidad) || 1), 0);
   const texto = `${state.mensajeBaseWa || 'Hola Camila Accesorios, deseo realizar el siguiente pedido:'}\n\n${lineas.join('\n\n')}\n\nTotal estimado: ${formatearPrecio(total)}`;
+
   window.open(construirUrlWhatsApp(texto), '_blank', 'noopener,noreferrer');
+  vaciarBolsa();
+  mostrarAvisoRapido('Pedido enviado por WhatsApp. Tu bolsa ahora está en 0.');
 });
 
 els.rangoPrecio?.addEventListener('input', (e) => {

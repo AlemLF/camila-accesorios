@@ -76,173 +76,328 @@
     <!-- ========================================== -->
     <section id="sec-productos" class="tab-panel active" role="tabpanel">
       <div class="admin-grid">
-        <div class="admin-card">
-          <h2 id="titulo-form-producto">Agregar producto</h2>
+        <div class="admin-form-column">
+          <div class="admin-card">
+            <h2 id="titulo-form-producto">Agregar producto</h2>
 
-          <form id="form-producto">
-            <input type="hidden" id="prod-id" name="prod-id" />
+            <form id="form-producto">
+              <input type="hidden" id="prod-id" name="prod-id" />
 
-            <label for="prod-nombre">Nombre del producto</label>
-            <input
-              type="text"
-              id="prod-nombre"
-              name="prod-nombre"
-              placeholder="Ej. Lazo Navidad Rojo y Dorado"
-              required
-            />
+              <label for="prod-nombre">Nombre del producto</label>
+              <input
+                type="text"
+                id="prod-nombre"
+                name="prod-nombre"
+                placeholder="Ej. Lazo Navidad Rojo y Dorado"
+                required
+              />
 
-            <div class="form-row">
-              <div>
-                <label for="prod-categoria">Categoría</label>
-                <select id="prod-categoria" name="prod-categoria">
-                  <option value="">Sin categoría</option>
-                </select>
+              <div class="form-row">
+                <div>
+                  <label for="prod-categoria">Categoría</label>
+                  <select id="prod-categoria" name="prod-categoria">
+                    <option value="">Sin categoría</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="prod-precio">Precio</label>
+                  <input
+                    type="number"
+                    id="prod-precio"
+                    name="prod-precio"
+                    min="0"
+                    step="0.50"
+                    placeholder="25.00"
+                    required
+                  />
+                </div>
               </div>
 
-              <div>
-                <label for="prod-precio">Precio</label>
-                <input
-                  type="number"
-                  id="prod-precio"
-                  name="prod-precio"
-                  min="0"
-                  step="0.50"
-                  placeholder="25.00"
-                  required
-                />
+              <div class="form-row">
+                <div>
+                  <label for="prod-estado">Estado</label>
+                  <select id="prod-estado" name="prod-estado">
+                    <option value="disponible">Disponible</option>
+                    <option value="agotado">Agotado</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="prod-orden">Orden</label>
+                  <input
+                    type="number"
+                    id="prod-orden"
+                    name="prod-orden"
+                    min="0"
+                    step="1"
+                    value="0"
+                  />
+                </div>
               </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="prod-color">Color</label>
+                  <input
+                    type="text"
+                    id="prod-color"
+                    name="prod-color"
+                    list="lista-colores-sugeridos"
+                    placeholder="Ej. Rojo, Dorado"
+                  />
+                  <datalist id="lista-colores-sugeridos">
+                    <option value="Rojo"></option>
+                    <option value="Dorado"></option>
+                    <option value="Plateado"></option>
+                    <option value="Rosado"></option>
+                    <option value="Fucsia"></option>
+                    <option value="Celeste"></option>
+                    <option value="Azul"></option>
+                    <option value="Blanco"></option>
+                    <option value="Negro"></option>
+                    <option value="Verde"></option>
+                    <option value="Morado"></option>
+                    <option value="Lila"></option>
+                    <option value="Amarillo"></option>
+                    <option value="Coral"></option>
+                  </datalist>
+                </div>
+
+                <div>
+                  <label for="prod-presentacion">Presentación / Venta</label>
+                  <input
+                    type="text"
+                    id="prod-presentacion"
+                    name="prod-presentacion"
+                    list="lista-presentaciones-sugeridas"
+                    placeholder="Ej. Unidad, Docena"
+                  />
+                  <datalist id="lista-presentaciones-sugeridas">
+                    <option value="Unidad"></option>
+                    <option value="Par"></option>
+                    <option value="Media docena"></option>
+                    <option value="Docena"></option>
+                    <option value="Pack x 3"></option>
+                    <option value="Pack x 6"></option>
+                    <option value="Set"></option>
+                    <option value="Metro"></option>
+                  </datalist>
+                </div>
+              </div>
+
+              <label>
+                <input type="checkbox" id="prod-es-desde" name="prod-es-desde" />
+                Mostrar como "Desde [precio]"
+              </label>
+
+              <label>
+                <input type="checkbox" id="prod-destacado" name="prod-destacado" />
+                Destacado / Novedad
+              </label>
+
+              <label for="prod-descripcion">Descripción</label>
+              <textarea
+                id="prod-descripcion"
+                name="prod-descripcion"
+                rows="3"
+                placeholder="Detalles del accesorio, materiales o medidas..."
+              ></textarea>
+
+              <label for="prod-archivo">Subir imagen (JPG, PNG, WEBP, GIF · máx. 5 MB)</label>
+              <input
+                type="file"
+                id="prod-archivo"
+                name="prod-archivo"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+              />
+
+              <label for="prod-imagen-url">O URL directa de imagen</label>
+              <input
+                type="url"
+                id="prod-imagen-url"
+                name="prod-imagen-url"
+                placeholder="https://..."
+              />
+
+              <div class="admin-topbar-actions">
+                <button type="submit" class="btn btn-primary">Guardar producto</button>
+                <button type="button" id="btn-cancelar-prod" class="btn btn-outline">Cancelar</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- VISTA PREVIA EN VIVO DE LA TARJETA DEL CATÁLOGO -->
+          <div class="admin-card preview-card-box" aria-label="Vista previa en vivo de la tarjeta">
+            <div class="preview-card-box__header">
+              <h3>Vista previa en vivo</h3>
+              <span class="preview-card-box__badge" id="preview-estado-pill">Disponible</span>
             </div>
 
-            <div class="form-row">
-              <div>
-                <label for="prod-estado">Estado</label>
-                <select id="prod-estado" name="prod-estado">
-                  <option value="disponible">Disponible</option>
-                  <option value="agotado">Agotado</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="prod-orden">Orden</label>
-                <input
-                  type="number"
-                  id="prod-orden"
-                  name="prod-orden"
-                  min="0"
-                  step="1"
-                  value="0"
-                />
-              </div>
+            <div class="preview-card-stage">
+              <article class="preview-product-card">
+                <div class="preview-product-card__media">
+                  <span class="badge-novedad" id="preview-badge-novedad" hidden>Novedad</span>
+                  <img
+                    id="preview-prod-img"
+                    src="https://via.placeholder.com/400x400/fdf2f7/7a1252?text=Vista+previa"
+                    alt="Vista previa del producto"
+                  />
+                </div>
+                <span class="preview-product-card__cat" id="preview-prod-cat">Sin categoría</span>
+                <h4 class="preview-product-card__title" id="preview-prod-nombre">Nombre del accesorio</h4>
+                <p class="preview-product-card__price" id="preview-prod-precio">S/ 0.00</p>
+                <small class="preview-product-card__color" id="preview-prod-color"></small>
+              </article>
             </div>
-
-            <div class="form-row">
-              <div>
-                <label for="prod-color">Color</label>
-                <input
-                  type="text"
-                  id="prod-color"
-                  name="prod-color"
-                  list="lista-colores-sugeridos"
-                  placeholder="Ej. Rojo, Dorado"
-                />
-                <datalist id="lista-colores-sugeridos">
-                  <option value="Rojo"></option>
-                  <option value="Dorado"></option>
-                  <option value="Plateado"></option>
-                  <option value="Rosado"></option>
-                  <option value="Fucsia"></option>
-                  <option value="Celeste"></option>
-                  <option value="Azul"></option>
-                  <option value="Blanco"></option>
-                  <option value="Negro"></option>
-                  <option value="Verde"></option>
-                  <option value="Morado"></option>
-                  <option value="Lila"></option>
-                  <option value="Amarillo"></option>
-                  <option value="Coral"></option>
-                </datalist>
-              </div>
-
-              <div>
-                <label for="prod-presentacion">Presentación / Venta</label>
-                <input
-                  type="text"
-                  id="prod-presentacion"
-                  name="prod-presentacion"
-                  list="lista-presentaciones-sugeridas"
-                  placeholder="Ej. Unidad, Docena"
-                />
-                <datalist id="lista-presentaciones-sugeridas">
-                  <option value="Unidad"></option>
-                  <option value="Par"></option>
-                  <option value="Media docena"></option>
-                  <option value="Docena"></option>
-                  <option value="Pack x 3"></option>
-                  <option value="Pack x 6"></option>
-                  <option value="Set"></option>
-                  <option value="Metro"></option>
-                </datalist>
-              </div>
-            </div>
-
-            <label>
-              <input type="checkbox" id="prod-es-desde" name="prod-es-desde" />
-              Mostrar como "Desde [precio]"
-            </label>
-
-            <label>
-              <input type="checkbox" id="prod-destacado" name="prod-destacado" />
-              Destacado / Novedad
-            </label>
-
-            <label for="prod-descripcion">Descripción</label>
-            <textarea
-              id="prod-descripcion"
-              name="prod-descripcion"
-              rows="3"
-              placeholder="Detalles del accesorio, materiales o medidas..."
-            ></textarea>
-
-            <label for="prod-archivo">Subir imagen (JPG, PNG, WEBP, GIF · máx. 5 MB)</label>
-            <input
-              type="file"
-              id="prod-archivo"
-              name="prod-archivo"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-            />
-
-            <label for="prod-imagen-url">O URL directa de imagen</label>
-            <input
-              type="url"
-              id="prod-imagen-url"
-              name="prod-imagen-url"
-              placeholder="https://..."
-            />
-
-            <div class="admin-topbar-actions">
-              <button type="submit" class="btn btn-primary">Guardar producto</button>
-              <button type="button" id="btn-cancelar-prod" class="btn btn-outline">Cancelar</button>
-            </div>
-          </form>
+          </div>
         </div>
 
-        <div class="admin-card">
-          <h2>Listado de productos</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Imagen</th>
-                <th>Producto</th>
-                <th>Categoría</th>
-                <th>Precio</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-productos">
-              <tr><td colspan="6">Cargando productos...</td></tr>
-            </tbody>
-          </table>
+        <div class="admin-list-column">
+          <div class="admin-card">
+            <div class="admin-list-header">
+              <h2>Listado de productos</h2>
+              <div class="admin-inline-toolbar">
+                <span class="admin-inline-hint" id="texto-estado-edicion-rapida">Campos bloqueados</span>
+                <button
+                  type="button"
+                  id="btn-toggle-edicion-rapida"
+                  class="btn btn-outline btn-sm"
+                  aria-pressed="false"
+                >
+                  Edición rápida
+                </button>
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Imagen</th>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-productos">
+                <tr><td colspan="6">Cargando productos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- HISTORIAL / REGISTRO RÁPIDO DE PEDIDOS COTIZADOS -->
+          <div class="admin-card cotizaciones-card" aria-label="Historial y registro rápido de pedidos cotizados">
+            <div class="admin-list-header">
+              <div>
+                <h2>Historial / registro rápido de pedidos cotizados</h2>
+                <p class="cotizaciones-subtitle">
+                  Busca y marca uno o varios accesorios para armar la cotización al instante.
+                </p>
+              </div>
+              <span class="cotizaciones-count" id="cot-contador-total">0 cotizaciones</span>
+            </div>
+
+            <form id="form-cotizacion-rapida" class="cotizacion-form">
+              <div class="form-row">
+                <div>
+                  <label for="cot-cliente">Cliente o referencia</label>
+                  <input
+                    type="text"
+                    id="cot-cliente"
+                    placeholder="Ej. María · Pedido WhatsApp"
+                  />
+                </div>
+
+                <div>
+                  <label for="cot-buscar-accesorio">Buscar y seleccionar accesorios</label>
+                  <input
+                    type="search"
+                    id="cot-buscar-accesorio"
+                    class="cot-buscar-accesorio"
+                    placeholder="Escribe para filtrar (ej. Lazo, Copo)..."
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <div class="cot-picker-box">
+                <div class="cot-picker-toolbar">
+                  <span id="cot-seleccion-resumen">0 accesorios seleccionados</span>
+                  <button type="button" id="btn-cot-limpiar-items" class="btn btn-outline btn-sm">
+                    Quitar selección
+                  </button>
+                </div>
+                <div class="cot-picker-list" id="cot-lista-accesorios" role="group" aria-label="Accesorios disponibles para cotizar">
+                  <p class="cot-picker-empty">Cargando accesorios...</p>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="cot-detalle">Detalle / cantidades</label>
+                  <input
+                    type="text"
+                    id="cot-detalle"
+                    placeholder="Ej. 2 x Copo Dorado, 1 x Lazo Navidad"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label for="cot-total">Monto cotizado</label>
+                  <input
+                    type="number"
+                    id="cot-total"
+                    min="0"
+                    step="0.50"
+                    placeholder="60.00"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="cotizacion-form-footer">
+                <select id="cot-estado" class="cot-estado-select" aria-label="Estado inicial de la cotización">
+                  <option value="cotizado">Cotizado</option>
+                  <option value="confirmado">Confirmado</option>
+                  <option value="cancelado">Cancelado</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Registrar cotización</button>
+              </div>
+            </form>
+
+            <div class="cotizaciones-toolbar">
+              <input
+                type="search"
+                id="cot-buscar"
+                class="cot-buscar-input"
+                placeholder="Filtrar historial por cliente, accesorio o nota..."
+                autocomplete="off"
+              />
+              <button type="button" id="btn-cot-limpiar-todo" class="btn btn-outline btn-sm">
+                Limpiar historial
+              </button>
+            </div>
+
+            <div class="cotizaciones-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Cliente / Referencia</th>
+                    <th>Detalle</th>
+                    <th>Monto</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cotizaciones">
+                  <tr><td colspan="6">Aún no hay pedidos cotizados registrados.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -403,6 +558,7 @@
 
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script type="module" src="js/admin.js"></script>
 </body>
 </html>

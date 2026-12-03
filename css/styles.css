@@ -320,7 +320,7 @@ img {
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(228, 24, 120, 0.25);
-  transition: background-color 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
 }
 
 .btn-pill:hover {
@@ -367,7 +367,7 @@ img {
 
 /* 5. CATÁLOGO */
 .catalog-section {
-  padding: 36px 0 64px;
+  padding: 36px 0 32px;
 }
 
 .catalog-layout {
@@ -725,6 +725,57 @@ img {
   border: 1px dashed var(--border-light);
 }
 
+/* MINI BLOQUE DE INSPIRACIÓN TIKTOK PREVIO AL FOOTER */
+.tiktok-inspiration {
+  padding: 0 0 36px;
+}
+
+.tiktok-inspiration[hidden] {
+  display: none;
+}
+
+.tiktok-inspiration__card {
+  background: linear-gradient(120deg, #ffffff 0%, #fff0f6 100%);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-card);
+  padding: 22px 26px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.tiktok-inspiration__eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.tiktok-inspiration__title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(1.65rem, 2.6vw, 2.15rem);
+  line-height: 1.08;
+  color: var(--plum-title);
+  margin-bottom: 4px;
+}
+
+.tiktok-inspiration__desc {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  max-width: 560px;
+}
+
+.tiktok-inspiration__btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* FOOTER */
 .site-footer {
   background-color: var(--bg-surface);
@@ -854,6 +905,50 @@ img {
   font-size: 0.9rem;
   color: var(--text-muted);
   margin-bottom: 18px;
+}
+
+.modal-detalle__acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: fit-content;
+}
+
+/* Botones de acción en el modal de detalle: rosa bajito + texto fucsia -> fucsia + texto blanco al hover */
+.modal-detalle__acciones .btn-pill,
+.modal-detalle__acciones .btn-pill--full,
+.btn-consultar-modelo,
+.btn-favorito-modal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: auto;
+  min-width: 100%;
+  margin-top: 0;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--primary-border);
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.modal-detalle__acciones .btn-pill:hover,
+.modal-detalle__acciones .btn-pill--full:hover,
+.btn-consultar-modelo:hover,
+.btn-favorito-modal:hover,
+.btn-favorito-modal.is-active {
+  background-color: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+  transform: translateY(-1px);
 }
 
 .drawer-backdrop {
@@ -998,7 +1093,7 @@ img {
   transform: scale(1.06);
 }
 
-/* IDEA #1: PEDIDO RÁPIDO EN TARJETA + COHERENCIA EN BOLSA + TOAST */
+/* PEDIDO RÁPIDO EN TARJETA + COHERENCIA EN BOLSA + TOAST */
 .product-card__actions {
   display: flex;
   flex-direction: column;
@@ -1125,30 +1220,7 @@ img {
   transform: translate(-50%, 0);
 }
 
-/* IDEA #2: BOTÓN "CONSULTAR ESTE MODELO" EN MODAL DE DETALLE */
-.btn-consultar-modelo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px 16px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--primary);
-  background-color: transparent;
-  color: var(--primary);
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
-}
-
-.btn-consultar-modelo:hover {
-  background-color: var(--primary-soft);
-  transform: translateY(-1px);
-}
-
-/* IDEA #3: MIS FAVORITOS ENCIMA DE FILTROS + VISTOS RECIENTEMENTE (MÁX. 4) */
+/* MIS FAVORITOS ENCIMA DE FILTROS + VISTOS RECIENTEMENTE (MÁX. 4) */
 .favoritos-encima-filtros {
   margin-bottom: 12px;
 }
@@ -1209,30 +1281,6 @@ img {
   background-color: var(--primary);
   border-color: var(--primary);
   color: #ffffff;
-}
-
-.btn-favorito-modal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 9px 15px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--primary-border);
-  background-color: var(--primary-soft);
-  color: var(--primary);
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-
-.btn-favorito-modal.is-active,
-.btn-favorito-modal:hover {
-  background-color: var(--primary);
-  color: #ffffff;
-  border-color: var(--primary);
 }
 
 .vistos-recientes {
@@ -1358,6 +1406,12 @@ img {
   .products-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  .tiktok-inspiration__card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 20px;
   }
 
   .modal-detalle__grid {

@@ -26,7 +26,10 @@
       padding: 32px 28px 26px;
       box-shadow: var(--shadow-card);
     }
-    .login-header { text-align: center; margin-bottom: 22px; }
+    .login-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
     .login-logo {
       height: 76px;
       width: auto;
@@ -36,9 +39,21 @@
       margin: 0 auto 10px;
       display: block;
     }
-    .login-header p { margin: 6px 0 0; font-size: 0.88rem; color: var(--text-muted); }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 0.83rem; font-weight: 700; color: var(--text-main); margin-bottom: 6px; }
+    .login-header p {
+      margin: 6px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
     .login-input {
       width: 100%;
       padding: 10px 14px;
@@ -49,11 +64,36 @@
       font-family: inherit;
       font-size: 0.9rem;
     }
-    .login-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-    .btn-pill--full { width: 100%; justify-content: center; margin-top: 4px; cursor: pointer; }
-    .msg-error { min-height: 18px; font-size: 0.82rem; font-weight: 600; color: #c61858; text-align: center; margin-top: 8px; }
-    .login-footer { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); text-align: center; font-size: 0.85rem; }
-    .login-footer a { color: var(--primary); font-weight: 600; }
+    .login-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    .btn-pill--full {
+      width: 100%;
+      justify-content: center;
+      margin-top: 4px;
+      cursor: pointer;
+    }
+    .msg-error {
+      min-height: 18px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #c61858;
+      text-align: center;
+      margin-top: 8px;
+    }
+    .login-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      text-align: center;
+      font-size: 0.85rem;
+    }
+    .login-footer a {
+      color: var(--primary);
+      font-weight: 600;
+    }
   </style>
 </head>
 <body class="login-page">
@@ -84,10 +124,12 @@
   </main>
 
   <script type="module">
-    import { login } from './js/auth.js';
+    import { login, cerrarSesionSilenciosa } from './js/auth.js';
 
     const form = document.getElementById('form-login');
     const errorEl = document.getElementById('login-error');
+
+    await cerrarSesionSilenciosa();
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -108,5 +150,3 @@
   </script>
 </body>
 </html>
-
-
