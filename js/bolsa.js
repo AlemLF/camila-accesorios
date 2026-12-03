@@ -27,22 +27,24 @@ export function guardarBolsa(items) {
   return normalizados;
 }
 
-export function agregarProductoABolsa(producto, moneda = 'S/') {
+export function agregarProductoABolsa(producto, moneda = 'S/', cantidadASumar = 1) {
   if (!producto) return obtenerBolsa();
   const estado = String(producto.estado || '').toLowerCase().trim();
   if (estado === 'agotado') return obtenerBolsa();
 
+  const incremento = Math.max(1, Number(cantidadASumar) || 1);
   const urlImagen = producto.imagen || producto.imagen_url || producto.foto || '';
   const presentacionProd = String(producto.presentacion || '').trim();
   const listaActual = obtenerBolsa();
+
   const existente = listaActual.find(
     (item) =>
       String(item.id) === String(producto.id) &&
-      String(item.presentacion || '') === presentacionProd
+      String(item.presentacion || '').toLowerCase() === presentacionProd.toLowerCase()
   );
 
   if (existente) {
-    existente.cantidad = (Number(existente.cantidad) || 1) + 1;
+    existente.cantidad = (Number(existente.cantidad) || 1) + incremento;
     if (!existente.imagen && urlImagen) {
       existente.imagen = urlImagen;
     }
@@ -58,7 +60,7 @@ export function agregarProductoABolsa(producto, moneda = 'S/') {
       presentacion: presentacionProd,
       imagen: urlImagen,
       moneda: producto.moneda || moneda || 'S/',
-      cantidad: 1
+      cantidad: incremento
     });
   }
 
@@ -110,13 +112,14 @@ export function generarLinkWhatsApp(numero, mensajeBase, items = obtenerBolsa(),
 
   const lineas = items.map((i) => {
     const cant = Number(i.cantidad) || 1;
-    const precio = Number(i.precio) || 0;
+    const precioUnit = Number(i.precio) || 0;
+    const subtotalItem = precioUnit * cant;
     const mon = i.moneda || moneda;
     const prefijo = i.es_desde ? 'Desde ' : '';
-    const presTexto = i.presentacion ? ` [${i.presentacion}]` : '';
+    const presTexto = i.presentacion ? ` (${prefijo}${mon} ${precioUnit.toFixed(2)} x ${i.presentacion})` : ` (${prefijo}${mon} ${precioUnit.toFixed(2)} c/u)`;
     const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
     const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
-    return `• ${cant}x ${i.nombre}${presTexto} (${prefijo}${mon} ${(precio * cant).toFixed(2)})${lineaFoto}`;
+    return `• ${cant}x ${i.nombre}${presTexto} → ${mon} ${subtotalItem.toFixed(2)}${lineaFoto}`;
   });
 
   const total = calcularSubtotalBolsa(items);

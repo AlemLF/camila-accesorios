@@ -65,6 +65,28 @@ const els = {
   btnEnviarWhatsapp: document.getElementById('btn-enviar-whatsapp')
 };
 
+let toastTimer = null;
+
+function mostrarAvisoRapido(mensaje) {
+  let toast = document.getElementById('toast-bolsa-rapida');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast-bolsa-rapida';
+    toast.className = 'toast-bolsa-rapida';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = mensaje;
+  toast.classList.add('is-visible');
+
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('is-visible');
+  }, 2200);
+}
+
 function formatearPrecio(monto) {
   const num = Number(monto) || 0;
   return `${state.moneda} ${num.toFixed(2)}`;
@@ -96,13 +118,64 @@ function leerBolsa() {
 }
 
 function guardarBolsa(items) {
-  const listaActualizada = Array.isArray(items) ? items : [];
+  const listaActualizada = (Array.isArray(items) ? items : []).map((item) => ({
+    id: item.id,
+    nombre: String(item.nombre || 'Accesorio'),
+    precio: Number(item.precio) || 0,
+    es_desde: Boolean(item.es_desde),
+    presentacion: String(item.presentacion || '').trim(),
+    imagen: item.imagen || item.imagen_url || item.foto || '',
+    moneda: item.moneda || state.moneda || 'S/',
+    cantidad: Math.max(1, Number(item.cantidad) || 1)
+  }));
+
   localStorage.setItem(CLAVE_BOLSA, JSON.stringify(listaActualizada));
   const totalUnidades = listaActualizada.reduce((acc, item) => acc + (Number(item.cantidad) || 1), 0);
   if (els.contadorBolsa) {
     els.contadorBolsa.textContent = String(totalUnidades);
   }
   window.dispatchEvent(new CustomEvent('bolsa-actualizada', { detail: listaActualizada }));
+  return listaActualizada;
+}
+
+function agregarProductoRapido(prod, cantidad = 1) {
+  if (!prod) return;
+  const imgProducto = prod.imagen_url || prod.imagen || prod.foto || '';
+  const presentacionProd = obtenerPresentacionProducto(prod);
+  const lista = leerBolsa();
+
+  const existente = lista.find(
+    (i) =>
+      String(i.id) === String(prod.id) &&
+      String(i.presentacion || '').toLowerCase() === presentacionProd.toLowerCase()
+  );
+
+  if (existente) {
+    existente.cantidad = (Number(existente.cantidad) || 1) + Number(cantidad || 1);
+    if (!existente.imagen && imgProducto) {
+      existente.imagen = imgProducto;
+    }
+    if (!existente.presentacion && presentacionProd) {
+      existente.presentacion = presentacionProd;
+    }
+  } else {
+    lista.push({
+      id: prod.id,
+      nombre: prod.nombre,
+      precio: Number(prod.precio) || 0,
+      es_desde: esDesdePrecio(prod),
+      presentacion: presentacionProd,
+      imagen: imgProducto,
+      moneda: state.moneda,
+      cantidad: Math.max(1, Number(cantidad) || 1)
+    });
+  }
+
+  guardarBolsa(lista);
+  renderizarBolsa();
+
+  const detallePres = presentacionProd ? ` (${presentacionProd})` : '';
+  mostrarAvisoRapido(`Agregado: ${prod.nombre}${detallePres}`);
 }
 
 function renderizarBolsa() {
@@ -124,22 +197,27 @@ function renderizarBolsa() {
   let subtotal = 0;
   els.itemsBolsa.innerHTML = listaActual.map((item, idx) => {
     const cant = Number(item.cantidad) || 1;
-    const precio = Number(item.precio) || 0;
-    subtotal += cant * precio;
-    const presEtiqueta = item.presentacion ? ` (${item.presentacion})` : '';
+    const precioUnit = Number(item.precio) || 0;
+    const subtotalItem = cant * precioUnit;
+    subtotal += subtotalItem;
+
+    const presTexto = item.presentacion
+      ? `${formatearPrecio(precioUnit)} x ${item.presentacion}`
+      : `${formatearPrecio(precioUnit)} c/u`;
 
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--border-light);border-radius:12px;">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          ${item.imagen ? `<img src="${item.imagen}" alt="${item.nombre}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;" />` : ''}
-          <div style="min-width:0;">
-            <strong style="display:block;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.nombre}${presEtiqueta}</strong>
-            <small style="color:var(--primary);font-weight:700;">${formatearPrecio(precio)} × ${cant}</small>
+      <div class="bolsa-item">
+        <div class="bolsa-item__info">
+          ${item.imagen ? `<img src="${item.imagen}" alt="${item.nombre}" class="bolsa-item__img" />` : ''}
+          <div class="bolsa-item__meta">
+            <strong class="bolsa-item__nombre">${item.nombre}</strong>
+            <span class="bolsa-item__unit">${presTexto} · Cant: ${cant}</span>
+            <small class="bolsa-item__subtotal">${formatearPrecio(subtotalItem)}</small>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" data-restar-bolsa="${idx}" style="padding:2px 8px;border-radius:8px;border:1px solid var(--border-light);background:#fff;cursor:pointer;">−</button>
-          <button type="button" data-sumar-bolsa="${idx}" style="padding:2px 8px;border-radius:8px;border:1px solid var(--border-light);background:#fff;cursor:pointer;">+</button>
+        <div class="bolsa-item__controls">
+          <button type="button" data-restar-bolsa="${idx}" aria-label="Restar cantidad">−</button>
+          <button type="button" data-sumar-bolsa="${idx}" aria-label="Sumar cantidad">+</button>
         </div>
       </div>
     `;
@@ -551,12 +629,25 @@ function renderCatalogo() {
         </div>
         <h3 class="product-card__title">${prod.nombre}</h3>
         <p class="product-card__price">${precioTexto}</p>
-        <button type="button" class="product-card__link" data-ver-detalle="${prod.id}">
-          Ver detalle
-        </button>
+        <div class="product-card__actions">
+          <button type="button" class="product-card__quick-add" data-agregar-rapido="${prod.id}">
+            + Agregar
+          </button>
+          <button type="button" class="product-card__link" data-ver-detalle="${prod.id}">
+            Ver detalle
+          </button>
+        </div>
       </article>
     `;
   }).join('');
+
+  els.grid.querySelectorAll('[data-agregar-rapido]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const prod = state.productos.find((p) => String(p.id) === String(btn.dataset.agregarRapido));
+      if (prod) agregarProductoRapido(prod, 1);
+    });
+  });
 
   els.grid.querySelectorAll('[data-ver-detalle]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -622,37 +713,8 @@ els.modalDetalle?.addEventListener('click', (e) => {
 
 els.detalleAgregar?.addEventListener('click', () => {
   if (!state.productoSeleccionado) return;
-  const prod = state.productoSeleccionado;
-  const imgProducto = prod.imagen_url || prod.imagen || prod.foto || '';
-  const presentacionProd = obtenerPresentacionProducto(prod);
-  const items = leerBolsa();
-  const existente = items.find(
-    (i) =>
-      String(i.id) === String(prod.id) &&
-      String(i.presentacion || '') === String(presentacionProd || '')
-  );
-
-  if (existente) {
-    existente.cantidad = (Number(existente.cantidad) || 1) + 1;
-    if (!existente.imagen && imgProducto) {
-      existente.imagen = imgProducto;
-    }
-  } else {
-    items.push({
-      id: prod.id,
-      nombre: prod.nombre,
-      precio: Number(prod.precio) || 0,
-      es_desde: esDesdePrecio(prod),
-      presentacion: presentacionProd,
-      imagen: imgProducto,
-      moneda: state.moneda,
-      cantidad: 1
-    });
-  }
-
-  guardarBolsa(items);
+  agregarProductoRapido(state.productoSeleccionado, 1);
   els.modalDetalle.hidden = true;
-  renderizarBolsa();
   if (els.drawerBolsa) els.drawerBolsa.hidden = false;
 });
 
@@ -674,12 +736,15 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
   if (!items.length) return;
   const lineas = items.map((i) => {
     const cant = Number(i.cantidad) || 1;
-    const precio = Number(i.precio) || 0;
+    const precioUnit = Number(i.precio) || 0;
+    const subtotalItem = precioUnit * cant;
     const prefijo = i.es_desde ? 'Desde ' : '';
-    const presTexto = i.presentacion ? ` [${i.presentacion}]` : '';
+    const presTexto = i.presentacion
+      ? ` [${prefijo}${formatearPrecio(precioUnit)} x ${i.presentacion}]`
+      : ` [${prefijo}${formatearPrecio(precioUnit)} c/u]`;
     const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
     const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
-    return `• ${i.nombre}${presTexto} (x${cant}) - ${prefijo}${formatearPrecio(precio * cant)}${lineaFoto}`;
+    return `• ${cant}x ${i.nombre}${presTexto} → ${formatearPrecio(subtotalItem)}${lineaFoto}`;
   });
   const total = items.reduce((acc, i) => acc + (Number(i.precio) || 0) * (Number(i.cantidad) || 1), 0);
   const texto = `${state.mensajeBaseWa || 'Hola Camila Accesorios, deseo realizar el siguiente pedido:'}\n\n${lineas.join('\n\n')}\n\nTotal estimado: ${formatearPrecio(total)}`;
