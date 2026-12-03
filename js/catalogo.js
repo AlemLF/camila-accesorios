@@ -1,6 +1,9 @@
 import { supabase } from './supabase.js';
 
 const CLAVE_BOLSA = 'camila_accesorios_bolsa_v1';
+const CLAVE_FAVORITOS = 'camila_accesorios_favoritos_v1';
+const CLAVE_VISTOS = 'camila_accesorios_vistos_v1';
+const MAX_VISTOS = 4;
 
 const PALETA_COLORES = [
   'Rojo',
@@ -30,6 +33,9 @@ const state = {
   busqueda: '',
   orden: 'recientes',
   soloNovedades: false,
+  soloFavoritos: false,
+  favoritosIds: [],
+  vistosIds: [],
   moneda: 'S/',
   whatsapp: '51900000000',
   mensajeBaseWa: 'Hola, deseo consultar sobre sus accesorios.',
@@ -66,6 +72,204 @@ const els = {
 };
 
 let toastTimer = null;
+let btnConsultarModelo = null;
+let btnFavoritoModal = null;
+let btnFiltroFavoritos = null;
+let seccionVistosRecientes = null;
+
+function leerListaLocal(clave) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(clave) || '[]');
+    return Array.isArray(raw) ? raw.map((id) => String(id)) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function guardarListaLocal(clave, lista) {
+  const limpia = [...new Set((Array.isArray(lista) ? lista : []).map((id) => String(id)).filter(Boolean))];
+  localStorage.setItem(clave, JSON.stringify(limpia));
+  return limpia;
+}
+
+function esFavorito(id) {
+  return state.favoritosIds.includes(String(id));
+}
+
+function alternarFavorito(prod) {
+  if (!prod) return;
+  const idStr = String(prod.id);
+  const yaEsta = state.favoritosIds.includes(idStr);
+
+  if (yaEsta) {
+    state.favoritosIds = guardarListaLocal(
+      CLAVE_FAVORITOS,
+      state.favoritosIds.filter((item) => item !== idStr)
+    );
+    mostrarAvisoRapido(`Quitado de favoritos: ${prod.nombre}`);
+  } else {
+    state.favoritosIds = guardarListaLocal(
+      CLAVE_FAVORITOS,
+      [idStr, ...state.favoritosIds]
+    );
+    mostrarAvisoRapido(`Guardado en favoritos: ${prod.nombre}`);
+  }
+
+  actualizarControlesFavoritosUI();
+  renderCatalogo();
+  renderizarVistosRecientes();
+}
+
+function registrarProductoVisto(prod) {
+  if (!prod) return;
+  const idStr = String(prod.id);
+  const sinActual = state.vistosIds.filter((item) => item !== idStr);
+  state.vistosIds = guardarListaLocal(
+    CLAVE_VISTOS,
+    [idStr, ...sinActual].slice(0, MAX_VISTOS)
+  );
+  renderizarVistosRecientes();
+}
+
+function actualizarControlesFavoritosUI() {
+  if (btnFiltroFavoritos) {
+    const totalFavs = state.favoritosIds.length;
+    btnFiltroFavoritos.textContent = `♥ Mis favoritos (${totalFavs})`;
+    btnFiltroFavoritos.classList.toggle('is-active', state.soloFavoritos);
+    btnFiltroFavoritos.setAttribute('aria-pressed', String(state.soloFavoritos));
+  }
+
+  if (btnFavoritoModal && state.productoSeleccionado) {
+    const activo = esFavorito(state.productoSeleccionado.id);
+    btnFavoritoModal.classList.toggle('is-active', activo);
+    btnFavoritoModal.setAttribute('aria-pressed', String(activo));
+    btnFavoritoModal.textContent = activo ? '♥ En favoritos' : '♡ Guardar favorito';
+  }
+}
+
+function inicializarControlesFavoritosYRecientes() {
+  state.favoritosIds = leerListaLocal(CLAVE_FAVORITOS);
+  state.vistosIds = leerListaLocal(CLAVE_VISTOS).slice(0, MAX_VISTOS);
+
+  if (!btnFiltroFavoritos) {
+    btnFiltroFavoritos = document.createElement('button');
+    btnFiltroFavoritos.type = 'button';
+    btnFiltroFavoritos.id = 'btn-filtro-favoritos';
+    btnFiltroFavoritos.className = 'btn-filtro-favoritos';
+    btnFiltroFavoritos.setAttribute('aria-pressed', 'false');
+    btnFiltroFavoritos.textContent = `♥ Mis favoritos (${state.favoritosIds.length})`;
+
+    btnFiltroFavoritos.addEventListener('click', () => {
+      state.soloFavoritos = !state.soloFavoritos;
+      if (state.soloFavoritos) {
+        state.soloNovedades = false;
+      }
+      actualizarControlesFavoritosUI();
+      renderCatalogo();
+      renderizarVistosRecientes();
+    });
+
+    const tarjetaFiltros =
+      els.btnLimpiar?.closest('.filter-card, .filters-card, .sidebar-card, .card') ||
+      els.btnLimpiar?.parentElement;
+
+    if (tarjetaFiltros && tarjetaFiltros.parentElement) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'favoritos-encima-filtros';
+      wrapper.appendChild(btnFiltroFavoritos);
+      tarjetaFiltros.insertAdjacentElement('beforebegin', wrapper);
+    } else if (els.contadorResultados?.parentElement) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'favoritos-encima-filtros';
+      wrapper.appendChild(btnFiltroFavoritos);
+      els.contadorResultados.insertAdjacentElement('afterend', wrapper);
+    }
+  }
+
+  if (els.grid && !seccionVistosRecientes) {
+    seccionVistosRecientes = document.createElement('section');
+    seccionVistosRecientes.id = 'vistos-recientes-section';
+    seccionVistosRecientes.className = 'vistos-recientes';
+    seccionVistosRecientes.hidden = true;
+    els.grid.insertAdjacentElement('beforebegin', seccionVistosRecientes);
+  }
+
+  if (els.detalleAgregar && !btnFavoritoModal) {
+    btnFavoritoModal = document.createElement('button');
+    btnFavoritoModal.type = 'button';
+    btnFavoritoModal.id = 'detalle-favorito';
+    btnFavoritoModal.className = 'btn-favorito-modal';
+    btnFavoritoModal.setAttribute('aria-pressed', 'false');
+    btnFavoritoModal.textContent = '♡ Guardar favorito';
+
+    btnFavoritoModal.addEventListener('click', () => {
+      if (!state.productoSeleccionado) return;
+      alternarFavorito(state.productoSeleccionado);
+    });
+
+    els.detalleAgregar.insertAdjacentElement('afterend', btnFavoritoModal);
+  }
+
+  actualizarControlesFavoritosUI();
+}
+
+function renderizarVistosRecientes() {
+  if (!seccionVistosRecientes) return;
+
+  if (state.soloFavoritos) {
+    seccionVistosRecientes.hidden = true;
+    seccionVistosRecientes.innerHTML = '';
+    return;
+  }
+
+  const productosVistos = state.vistosIds
+    .slice(0, MAX_VISTOS)
+    .map((id) => state.productos.find((p) => String(p.id) === String(id)))
+    .filter(Boolean)
+    .slice(0, MAX_VISTOS);
+
+  if (!productosVistos.length) {
+    seccionVistosRecientes.hidden = true;
+    seccionVistosRecientes.innerHTML = '';
+    return;
+  }
+
+  seccionVistosRecientes.hidden = false;
+  seccionVistosRecientes.innerHTML = `
+    <div class="vistos-recientes__header">
+      <h4 class="vistos-recientes__title">Vistos recientemente</h4>
+      <button type="button" class="vistos-recientes__clear" id="btn-limpiar-vistos">
+        Limpiar historial
+      </button>
+    </div>
+    <div class="vistos-recientes__list">
+      ${productosVistos.map((prod) => {
+        const imgUrl = prod.imagen_url || 'https://via.placeholder.com/120x120?text=Camila';
+        return `
+          <button type="button" class="vistos-recientes__chip" data-ver-visto="${prod.id}">
+            <img src="${imgUrl}" alt="${prod.nombre}" loading="lazy" />
+            <span class="vistos-recientes__chip-info">
+              <strong class="vistos-recientes__chip-name">${prod.nombre}</strong>
+              <small class="vistos-recientes__chip-price">${formatearPrecioTarjeta(prod)}</small>
+            </span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  document.getElementById('btn-limpiar-vistos')?.addEventListener('click', () => {
+    state.vistosIds = guardarListaLocal(CLAVE_VISTOS, []);
+    renderizarVistosRecientes();
+  });
+
+  seccionVistosRecientes.querySelectorAll('[data-ver-visto]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const prod = state.productos.find((p) => String(p.id) === String(btn.dataset.verVisto));
+      if (prod) abrirDetalle(prod);
+    });
+  });
+}
 
 function mostrarAvisoRapido(mensaje) {
   let toast = document.getElementById('toast-bolsa-rapida');
@@ -106,6 +310,45 @@ function formatearPrecioConPresentacion(prod) {
   const base = formatearPrecioTarjeta(prod);
   const pres = obtenerPresentacionProducto(prod);
   return pres ? `${base} x ${pres}` : base;
+}
+
+function construirUrlWhatsApp(mensaje) {
+  const numero = String(state.whatsapp || '').replace(/\D/g, '') || '51900000000';
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+}
+
+function consultarModeloPorWhatsApp(prod) {
+  if (!prod) return;
+  const precioTexto = formatearPrecioConPresentacion(prod);
+  const pres = obtenerPresentacionProducto(prod);
+  const imgUrl = String(prod.imagen_url || prod.imagen || prod.foto || '').trim();
+  const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\nFoto: ${imgUrl}` : '';
+  const detallePres = pres ? `\nPresentación: ${pres}` : '';
+
+  const mensaje =
+    `Hola Camila Accesorios, deseo consultar sobre este modelo:\n\n` +
+    `• Modelo: ${prod.nombre}\n` +
+    `• Precio: ${precioTexto}${detallePres}${lineaFoto}\n\n` +
+    `¿Me podrías confirmar colores, medidas o disponibilidad?`;
+
+  window.open(construirUrlWhatsApp(mensaje), '_blank', 'noopener,noreferrer');
+}
+
+function inicializarBotonConsultarModelo() {
+  if (!els.detalleAgregar || btnConsultarModelo) return;
+
+  btnConsultarModelo = document.createElement('button');
+  btnConsultarModelo.type = 'button';
+  btnConsultarModelo.id = 'detalle-consultar-modelo';
+  btnConsultarModelo.className = 'btn-consultar-modelo';
+  btnConsultarModelo.textContent = 'Consultar este modelo';
+
+  btnConsultarModelo.addEventListener('click', () => {
+    if (!state.productoSeleccionado) return;
+    consultarModeloPorWhatsApp(state.productoSeleccionado);
+  });
+
+  els.detalleAgregar.insertAdjacentElement('afterend', btnConsultarModelo);
 }
 
 function leerBolsa() {
@@ -258,8 +501,9 @@ function renderizarBolsa() {
 }
 
 function aplicarEnlacesContacto() {
-  const numeroLimpio = String(state.whatsapp || '').replace(/\D/g, '') || '51900000000';
-  const urlWa = `https://wa.me/${numeroLimpio}?text=${encodeURIComponent(state.mensajeBaseWa || 'Hola, deseo consultar sobre sus accesorios.')}`;
+  const urlWa = construirUrlWhatsApp(
+    state.mensajeBaseWa || 'Hola, deseo consultar sobre sus accesorios.'
+  );
 
   const topWa = document.getElementById('topbar-whatsapp-link');
   const footWa = document.getElementById('footer-whatsapp');
@@ -425,6 +669,7 @@ function configurarRangoPrecio() {
 }
 
 async function cargarDatos() {
+  inicializarControlesFavoritosYRecientes();
   await cargarConfiguracion();
 
   const [
@@ -462,7 +707,9 @@ async function cargarDatos() {
   configurarRangoPrecio();
   renderCategorias();
   renderColores();
+  actualizarControlesFavoritosUI();
   renderCatalogo();
+  renderizarVistosRecientes();
   renderizarBolsa();
 }
 
@@ -496,8 +743,11 @@ function renderCategorias() {
     btn.addEventListener('click', () => {
       state.categoriaActiva = btn.dataset.categoria;
       state.soloNovedades = false;
+      state.soloFavoritos = false;
+      actualizarControlesFavoritosUI();
       renderCategorias();
       renderCatalogo();
+      renderizarVistosRecientes();
     });
   });
 }
@@ -541,6 +791,7 @@ function actualizarEstadoBotonesFiltro() {
     state.categoriaActiva !== 'todas' ||
     state.colorActivo !== 'todos' ||
     state.soloNovedades ||
+    state.soloFavoritos ||
     Boolean(state.busqueda.trim()) ||
     Number(state.precioMax) < maxActual;
 
@@ -573,8 +824,9 @@ function filtrarYOrdenar() {
 
     const pasaBusqueda = !q || nombre.includes(q) || desc.includes(q) || pres.includes(q);
     const pasaNovedad = !state.soloNovedades || esNovedad(prod);
+    const pasaFavorito = !state.soloFavoritos || esFavorito(prod.id);
 
-    return pasaCategoria && pasaPrecio && pasaColor && pasaBusqueda && pasaNovedad;
+    return pasaCategoria && pasaPrecio && pasaColor && pasaBusqueda && pasaNovedad && pasaFavorito;
   });
 
   if (state.orden === 'precio-asc') {
@@ -599,13 +851,18 @@ function renderCatalogo() {
   actualizarEstadoBotonesFiltro();
 
   if (els.contadorResultados) {
-    els.contadorResultados.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'producto encontrado' : 'productos encontrados'}`;
+    const sufijo = state.soloFavoritos ? ' en favoritos' : '';
+    els.contadorResultados.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'producto encontrado' : 'productos encontrados'}${sufijo}`;
   }
 
   if (!filtrados.length) {
+    const mensajeVacio = state.soloFavoritos
+      ? 'Aún no tienes accesorios guardados en favoritos.'
+      : 'No encontramos accesorios con esos filtros.';
+
     els.grid.innerHTML = `
       <div class="empty-state">
-        <p>No encontramos accesorios con esos filtros.</p>
+        <p>${mensajeVacio}</p>
         <button type="button" class="btn-clear-filters" id="btn-empty-reset" style="margin-top:12px;">
           Restablecer filtros
         </button>
@@ -620,11 +877,22 @@ function renderCatalogo() {
   els.grid.innerHTML = filtrados.map((prod) => {
     const imgUrl = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
     const precioTexto = formatearPrecioTarjeta(prod);
+    const favActivo = esFavorito(prod.id);
 
     return `
       <article class="product-card" data-id="${prod.id}">
         <div class="product-card__media">
           ${esNovedad(prod) ? `<span class="badge-novedad">Novedad</span>` : ''}
+          <button
+            type="button"
+            class="product-card__fav ${favActivo ? 'is-active' : ''}"
+            data-toggle-fav="${prod.id}"
+            aria-label="${favActivo ? 'Quitar de favoritos' : 'Guardar en favoritos'}"
+            aria-pressed="${favActivo}"
+            title="${favActivo ? 'Quitar de favoritos' : 'Guardar en favoritos'}"
+          >
+            ${favActivo ? '♥' : '♡'}
+          </button>
           <img src="${imgUrl}" alt="${prod.nombre}" loading="lazy" />
         </div>
         <h3 class="product-card__title">${prod.nombre}</h3>
@@ -640,6 +908,14 @@ function renderCatalogo() {
       </article>
     `;
   }).join('');
+
+  els.grid.querySelectorAll('[data-toggle-fav]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const prod = state.productos.find((p) => String(p.id) === String(btn.dataset.toggleFav));
+      if (prod) alternarFavorito(prod);
+    });
+  });
 
   els.grid.querySelectorAll('[data-agregar-rapido]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -658,6 +934,8 @@ function renderCatalogo() {
 }
 
 function abrirDetalle(prod) {
+  inicializarBotonConsultarModelo();
+  inicializarControlesFavoritosYRecientes();
   state.productoSeleccionado = prod;
   els.detalleImg.src = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
   els.detalleImg.alt = prod.nombre;
@@ -665,7 +943,9 @@ function abrirDetalle(prod) {
   els.detalleTitulo.textContent = prod.nombre;
   els.detallePrecio.textContent = formatearPrecioConPresentacion(prod);
   els.detalleDesc.textContent = prod.descripcion || 'Accesorio artesanal hecho con dedicación.';
+  actualizarControlesFavoritosUI();
   els.modalDetalle.hidden = false;
+  registrarProductoVisto(prod);
 }
 
 function actualizarEstadoMenu(seccionActiva) {
@@ -690,9 +970,12 @@ function actualizarEstadoMenu(seccionActiva) {
 
 function mostrarCatalogoCompleto({ scroll = true } = {}) {
   state.soloNovedades = false;
+  state.soloFavoritos = false;
   state.categoriaActiva = 'todas';
+  actualizarControlesFavoritosUI();
   renderCategorias();
   renderCatalogo();
+  renderizarVistosRecientes();
   actualizarEstadoMenu('catalogo');
 
   if (scroll) {
@@ -748,8 +1031,7 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
   });
   const total = items.reduce((acc, i) => acc + (Number(i.precio) || 0) * (Number(i.cantidad) || 1), 0);
   const texto = `${state.mensajeBaseWa || 'Hola Camila Accesorios, deseo realizar el siguiente pedido:'}\n\n${lineas.join('\n\n')}\n\nTotal estimado: ${formatearPrecio(total)}`;
-  const numero = String(state.whatsapp || '').replace(/\D/g, '') || '51900000000';
-  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+  window.open(construirUrlWhatsApp(texto), '_blank', 'noopener,noreferrer');
 });
 
 els.rangoPrecio?.addEventListener('input', (e) => {
@@ -782,7 +1064,10 @@ document.querySelectorAll('.nav-menu .nav-link').forEach((link) => {
   if (esNovedadLink) {
     link.addEventListener('click', () => {
       state.soloNovedades = true;
+      state.soloFavoritos = false;
+      actualizarControlesFavoritosUI();
       renderCatalogo();
+      renderizarVistosRecientes();
       actualizarEstadoMenu('novedades');
     });
   } else if (href === '#catalogo-seccion') {
@@ -792,7 +1077,10 @@ document.querySelectorAll('.nav-menu .nav-link').forEach((link) => {
   } else if (href === '#inicio') {
     link.addEventListener('click', () => {
       state.soloNovedades = false;
+      state.soloFavoritos = false;
+      actualizarControlesFavoritosUI();
       renderCatalogo();
+      renderizarVistosRecientes();
       actualizarEstadoMenu('inicio');
     });
   } else if (href === '#contacto-seccion') {
@@ -814,6 +1102,7 @@ els.btnLimpiar?.addEventListener('click', () => {
   state.busqueda = '';
   state.orden = 'recientes';
   state.soloNovedades = false;
+  state.soloFavoritos = false;
   state.precioMax = maxReset;
 
   if (els.rangoPrecio) els.rangoPrecio.value = String(maxReset);
@@ -822,8 +1111,10 @@ els.btnLimpiar?.addEventListener('click', () => {
   if (els.inputBuscar) els.inputBuscar.value = '';
   if (els.selectOrden) els.selectOrden.value = 'recientes';
 
+  actualizarControlesFavoritosUI();
   renderCategorias();
   renderCatalogo();
+  renderizarVistosRecientes();
   actualizarEstadoMenu('catalogo');
 });
 
