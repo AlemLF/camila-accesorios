@@ -18,7 +18,7 @@ let lemaMarcaCache = '';
 let whatsappMarcaCache = '';
 let logoUrlCache = '';
 let previewObjectUrl = null;
-let itemsCotizacionSeleccionados = new Map(); // id -> cantidad
+const itemsCotizacionSeleccionados = new Map();
 let detalleEditadoManualmente = false;
 let montoEditadoManualmente = false;
 
@@ -90,7 +90,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   registrarEventosVistaPrevia();
   registrarEventosCotizaciones();
 
-  cargarCotizacionesLocales();
   renderTablaCotizaciones();
 
   perfilActual = await requerirSesionActiva();
@@ -172,13 +171,8 @@ function actualizarVistaPreviaProducto() {
   nombreEl.textContent = nombreMostrar;
   imgEl.alt = nombreMostrar;
 
-  if (catEl) {
-    catEl.textContent = catTexto;
-  }
-
-  if (badgeEl) {
-    badgeEl.hidden = !esNovedad;
-  }
+  if (catEl) catEl.textContent = catTexto;
+  if (badgeEl) badgeEl.hidden = !esNovedad;
 
   const precioFmt = `${monedaSimboloCache} ${Number.isNaN(precioNum) ? '0.00' : precioNum.toFixed(2)}`;
   const prefijoDesde = esDesde ? 'Desde ' : '';
@@ -231,24 +225,85 @@ function registrarEventosVistaPrevia() {
 }
 
 // ==========================================
-// HISTORIAL / REGISTRO RÁPIDO DE COTIZACIONES
+// HISTORIAL / REGISTRO RÁPIDO DE COTIZACIONES (SUPABASE)
 // ==========================================
-function cargarCotizacionesLocales() {
+function normalizarCotizacionBD(row) {
+  return {
+    id: row.id,
+    fecha: row.fecha || row.creado_en || new Date().toISOString(),
+    cliente: row.cliente || 'Cliente WhatsApp',
+    detalle: row.detalle || '',
+    items: Array.isArray(row.items) ? row.items : [],
+    total: Number(row.total ?? 0),
+    estado: row.estado || 'cotizado'
+  };
+}
+
+async function migrarCotizacionesLocalesASupabase() {
+  let locales = [];
   try {
     const raw = localStorage.getItem(STORAGE_COTIZACIONES);
     const parsed = raw ? JSON.parse(raw) : [];
-    cotizacionesCache = Array.isArray(parsed) ? parsed : [];
+    locales = Array.isArray(parsed) ? parsed : [];
   } catch {
-    cotizacionesCache = [];
+    locales = [];
   }
+
+  if (!locales.length) return false;
+
+  const registros = locales
+    .filter((it) => String(it?.detalle || '').trim())
+    .slice()
+    .reverse()
+    .map((it) => ({
+      fecha: it.fecha || new Date().toISOString(),
+      cliente: String(it.cliente || 'Cliente WhatsApp').trim() || 'Cliente WhatsApp',
+      detalle: String(it.detalle || '').trim(),
+      items: Array.isArray(it.items) ? it.items : [],
+      total: Number.isNaN(Number(it.total)) ? 0 : Number(it.total),
+      estado: ['cotizado', 'confirmado', 'cancelado'].includes(it.estado) ? it.estado : 'cotizado',
+      creado_por: perfilActual?.id || null
+    }));
+
+  if (!registros.length) {
+    localStorage.removeItem(STORAGE_COTIZACIONES);
+    return false;
+  }
+
+  const { error } = await supabase.from('cotizaciones').insert(registros);
+  if (error) {
+    console.error('No se pudieron migrar cotizaciones locales a Supabase:', error);
+    return false;
+  }
+
+  localStorage.removeItem(STORAGE_COTIZACIONES);
+  return true;
 }
 
-function guardarCotizacionesLocales() {
-  try {
-    localStorage.setItem(STORAGE_COTIZACIONES, JSON.stringify(cotizacionesCache));
-  } catch (err) {
-    console.error('No se pudo guardar el historial de cotizaciones:', err);
+async function cargarCotizaciones() {
+  const { data, error } = await supabase
+    .from('cotizaciones')
+    .select('*')
+    .order('fecha', { ascending: false })
+    .order('id', { ascending: false });
+
+  if (error) {
+    console.error('Error cargando cotizaciones desde Supabase:', error);
+    mostrarToastAdmin('Error al cargar cotizaciones: ' + error.message, true);
+    renderTablaCotizaciones();
+    return;
   }
+
+  if (!data || data.length === 0) {
+    const migro = await migrarCotizacionesLocalesASupabase();
+    if (migro) {
+      await cargarCotizaciones();
+      return;
+    }
+  }
+
+  cotizacionesCache = (data || []).map(normalizarCotizacionBD);
+  renderTablaCotizaciones();
 }
 
 function formatearNombreAccesorio(nombre = '') {
@@ -858,25 +913,60 @@ function renderTablaCotizaciones() {
   });
 
   tbody.querySelectorAll('[data-cot-estado]').forEach((sel) => {
-    sel.addEventListener('change', () => {
+    sel.addEventListener('change', async () => {
       const id = sel.dataset.cotEstado;
+      const nuevoEstado = sel.value;
       const idx = cotizacionesCache.findIndex((c) => String(c.id) === String(id));
       if (idx === -1) return;
-      cotizacionesCache[idx].estado = sel.value;
-      guardarCotizacionesLocales();
-      mostrarToastAdmin(`Estado actualizado a: ${sel.value}`);
+
+      const estadoAnterior = cotizacionesCache[idx].estado;
+      cotizacionesCache[idx].estado = nuevoEstado;
+      sel.disabled = true;
+
+      const { error } = await supabase
+        .from('cotizaciones')
+        .update({
+          estado: nuevoEstado,
+          actualizado_en: new Date().toISOString()
+        })
+        .eq('id', id);
+
+      sel.disabled = false;
+
+      if (error) {
+        cotizacionesCache[idx].estado = estadoAnterior;
+        sel.value = estadoAnterior;
+        mostrarToastAdmin('Error al actualizar estado: ' + error.message, true);
+        return;
+      }
+
+      mostrarToastAdmin(`Estado actualizado a: ${nuevoEstado}`);
     });
   });
 
   tbody.querySelectorAll('[data-cot-del]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id = btn.dataset.cotDel;
+      btn.disabled = true;
+
+      const { error } = await supabase
+        .from('cotizaciones')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        btn.disabled = false;
+        mostrarToastAdmin('Error al eliminar cotización: ' + error.message, true);
+        return;
+      }
+
       cotizacionesCache = cotizacionesCache.filter((c) => String(c.id) !== String(id));
-      guardarCotizacionesLocales();
       renderTablaCotizaciones();
       mostrarToastAdmin('Cotización eliminada.');
     });
   });
+
+  aplicarFiltroBuscador();
 }
 
 function registrarEventosCotizaciones() {
@@ -900,8 +990,9 @@ function registrarEventosCotizaciones() {
     sincronizarDetalleYTotalDesdeSeleccion({ forzar: true });
   });
 
-  document.getElementById('form-cotizacion-rapida')?.addEventListener('submit', (e) => {
+  document.getElementById('form-cotizacion-rapida')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     const campoDetalle = convertirDetalleATextarea();
     const cliente = (document.getElementById('cot-cliente')?.value || '').trim() || 'Cliente WhatsApp';
     const detalle = (campoDetalle?.value || '').trim();
@@ -913,40 +1004,71 @@ function registrarEventosCotizaciones() {
       return;
     }
 
-    const { lista } = obtenerSeleccionDetallada();
+    if (submitBtn) submitBtn.disabled = true;
 
-    const nuevaCot = {
-      id: `${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      fecha: new Date().toISOString(),
-      cliente,
-      detalle,
-      items: lista,
-      total,
-      estado
-    };
+    try {
+      const { lista } = obtenerSeleccionDetallada();
 
-    cotizacionesCache.unshift(nuevaCot);
-    guardarCotizacionesLocales();
-    renderTablaCotizaciones();
+      const payload = {
+        fecha: new Date().toISOString(),
+        cliente,
+        detalle,
+        items: lista,
+        total,
+        estado,
+        creado_por: perfilActual?.id || null
+      };
 
-    itemsCotizacionSeleccionados.clear();
-    detalleEditadoManualmente = false;
-    montoEditadoManualmente = false;
-    e.target.reset();
-    if (campoDetalle) campoDetalle.value = '';
-    document.getElementById('cot-estado').value = 'cotizado';
-    renderListaAccesoriosCotizacion();
-    sincronizarDetalleYTotalDesdeSeleccion({ forzar: true });
-    mostrarToastAdmin('Cotización registrada.');
+      const { data, error } = await supabase
+        .from('cotizaciones')
+        .insert([payload])
+        .select('*')
+        .single();
+
+      if (error) throw error;
+
+      cotizacionesCache.unshift(normalizarCotizacionBD(data));
+      renderTablaCotizaciones();
+
+      itemsCotizacionSeleccionados.clear();
+      detalleEditadoManualmente = false;
+      montoEditadoManualmente = false;
+      e.target.reset();
+      if (campoDetalle) campoDetalle.value = '';
+      document.getElementById('cot-estado').value = 'cotizado';
+      renderListaAccesoriosCotizacion();
+      sincronizarDetalleYTotalDesdeSeleccion({ forzar: true });
+      mostrarToastAdmin('Cotización registrada.');
+    } catch (err) {
+      alert('Error al registrar cotización: ' + err.message);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   document.getElementById('cot-buscar')?.addEventListener('input', renderTablaCotizaciones);
 
-  document.getElementById('btn-cot-limpiar-todo')?.addEventListener('click', () => {
+  document.getElementById('btn-cot-limpiar-todo')?.addEventListener('click', async () => {
     if (!cotizacionesCache.length) return;
     if (!confirm('¿Borrar todo el historial de pedidos cotizados?')) return;
+
+    const btnLimpiar = document.getElementById('btn-cot-limpiar-todo');
+    if (btnLimpiar) btnLimpiar.disabled = true;
+
+    const ids = cotizacionesCache.map((c) => c.id).filter((id) => id !== undefined && id !== null);
+    const { error } = await supabase
+      .from('cotizaciones')
+      .delete()
+      .in('id', ids);
+
+    if (btnLimpiar) btnLimpiar.disabled = false;
+
+    if (error) {
+      mostrarToastAdmin('Error al limpiar historial: ' + error.message, true);
+      return;
+    }
+
     cotizacionesCache = [];
-    guardarCotizacionesLocales();
     renderTablaCotizaciones();
     mostrarToastAdmin('Historial de cotizaciones limpiado.');
   });
@@ -1071,6 +1193,7 @@ function actualizarPlaceholderBuscador(targetId = '') {
 
   const placeholders = {
     'sec-productos': 'Buscar accesorios...',
+    'sec-cotizaciones': 'Buscar cotizaciones...',
     'sec-categorias': 'Buscar categorías...',
     'sec-config': 'Buscar configuración...',
     'sec-usuarios': 'Buscar usuarios...'
@@ -1103,7 +1226,9 @@ function aplicarFiltroBuscador() {
 
   if (!panelActivo) return;
 
-  const filas = panelActivo.querySelectorAll('#tbody-productos tr, #sec-categorias tbody tr, #sec-usuarios tbody tr');
+  const filas = panelActivo.querySelectorAll(
+    '#tbody-productos tr, #tbody-cotizaciones tr, #sec-categorias tbody tr, #sec-usuarios tbody tr'
+  );
   filas.forEach((tr) => {
     const esFilaEstado =
       tr.children.length === 1 && tr.children[0].hasAttribute('colspan');
@@ -1133,6 +1258,7 @@ async function cargarTodo() {
     cargarCategorias(),
     cargarProductos(),
     cargarConfiguracion(),
+    cargarCotizaciones(),
     perfilActual.rol === 'admin' ? cargarUsuarios() : Promise.resolve()
   ]);
   aplicarFiltroBuscador();
@@ -1548,7 +1674,7 @@ function poblarSelectCategorias() {
   if (!select) return;
 
   const valorActual = select.value;
-  select.innerHTML = `<option value="">Sin categoría</option>` +
+  select.innerHTML = '<option value="">Sin categoría</option>' +
     categoriasCache.map((c) => `<option value="${c.id}">${escapeHtml(c.nombre)}</option>`).join('');
   if (valorActual) select.value = valorActual;
   actualizarVistaPreviaProducto();

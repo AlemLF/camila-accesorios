@@ -1,7 +1,7 @@
 import { supabase } from './supabase.js';
 
 const CLAVE_ULTIMA_ACTIVIDAD = 'camila_admin_ultima_actividad_v1';
-const TIEMPO_INACTIVIDAD_MS = 30 * 60 * 1000; // 30 minutos
+const TIEMPO_INACTIVIDAD_MS = 20 * 60 * 1000; // 20 minutos
 
 let temporizadorInactividad = null;
 let vigilanteIniciado = false;

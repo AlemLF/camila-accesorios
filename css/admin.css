@@ -393,6 +393,10 @@ section.tab-panel > div > div {
 }
 
 /* HISTORIAL / REGISTRO RÁPIDO DE PEDIDOS COTIZADOS */
+.cotizaciones-card {
+  width: 100%;
+}
+
 .cotizaciones-subtitle {
   margin-top: 4px;
   margin-bottom: 0;
@@ -420,7 +424,7 @@ section.tab-panel > div > div {
 }
 
 .admin-main form.cotizacion-form > div:has(> div + div) {
-  grid-template-columns: 155px minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: stretch;
 }
@@ -536,11 +540,6 @@ section.tab-panel > div > div {
   text-align: center;
   font-size: 0.78rem;
   color: var(--text-muted);
-}
-
-.admin-main form.cotizacion-form > div:has(#cot-detalle):has(#cot-total) {
-  grid-template-columns: 1fr;
-  gap: 4px;
 }
 
 .admin-main textarea#cot-detalle,
@@ -998,6 +997,10 @@ section.tab-panel > div > div {
   .tab-panel > div[style*="grid"],
   section.active > div {
     grid-template-columns: 1fr !important;
+  }
+
+  .admin-main form.cotizacion-form > div:has(> div + div) {
+    grid-template-columns: 1fr;
   }
 
   .admin-main table {

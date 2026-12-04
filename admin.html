@@ -36,6 +36,9 @@
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="sec-productos">
           Productos
         </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-cotizaciones">
+          Cotizaciones
+        </button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-categorias">
           Categorías
         </button>
@@ -286,125 +289,129 @@
               </tbody>
             </table>
           </div>
-
-          <!-- HISTORIAL / REGISTRO RÁPIDO DE PEDIDOS COTIZADOS -->
-          <div class="admin-card cotizaciones-card" aria-label="Historial y registro rápido de pedidos cotizados">
-            <div class="admin-list-header">
-              <div>
-                <h2>Historial / registro rápido de pedidos cotizados</h2>
-                <p class="cotizaciones-subtitle">
-                  Busca y marca uno o varios accesorios para armar la cotización al instante.
-                </p>
-              </div>
-              <span class="cotizaciones-count" id="cot-contador-total">0 cotizaciones</span>
-            </div>
-
-            <form id="form-cotizacion-rapida" class="cotizacion-form">
-              <div class="form-row">
-                <div>
-                  <label for="cot-cliente">Cliente o referencia</label>
-                  <input
-                    type="text"
-                    id="cot-cliente"
-                    placeholder="Ej. María · Pedido WhatsApp"
-                  />
-                </div>
-
-                <div>
-                  <label for="cot-buscar-accesorio">Buscar y seleccionar accesorios</label>
-                  <input
-                    type="search"
-                    id="cot-buscar-accesorio"
-                    class="cot-buscar-accesorio"
-                    placeholder="Escribe para filtrar (ej. Lazo, Copo)..."
-                    autocomplete="off"
-                  />
-                </div>
-              </div>
-
-              <div class="cot-picker-box">
-                <div class="cot-picker-toolbar">
-                  <span id="cot-seleccion-resumen">0 accesorios seleccionados</span>
-                  <button type="button" id="btn-cot-limpiar-items" class="btn btn-outline btn-sm">
-                    Quitar selección
-                  </button>
-                </div>
-                <div class="cot-picker-list" id="cot-lista-accesorios" role="group" aria-label="Accesorios disponibles para cotizar">
-                  <p class="cot-picker-empty">Cargando accesorios...</p>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div>
-                  <label for="cot-detalle">Detalle / cantidades</label>
-                  <input
-                    type="text"
-                    id="cot-detalle"
-                    placeholder="Ej. 2 x Copo Dorado, 1 x Lazo Navidad"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label for="cot-total">Monto cotizado</label>
-                  <input
-                    type="number"
-                    id="cot-total"
-                    min="0"
-                    step="0.50"
-                    placeholder="00.00"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div class="cotizacion-form-footer">
-                <select id="cot-estado" class="cot-estado-select" aria-label="Estado inicial de la cotización">
-                  <option value="cotizado">Cotizado</option>
-                  <option value="confirmado">Confirmado</option>
-                  <option value="cancelado">Cancelado</option>
-                </select>
-                <button type="submit" class="btn btn-primary btn-sm">Registrar cotización</button>
-              </div>
-            </form>
-
-            <div class="cotizaciones-toolbar">
-              <input
-                type="search"
-                id="cot-buscar"
-                class="cot-buscar-input"
-                placeholder="Filtrar historial por cliente, accesorio o nota..."
-                autocomplete="off"
-              />
-              <button type="button" id="btn-cot-limpiar-todo" class="btn btn-outline btn-sm">
-                Limpiar historial
-              </button>
-            </div>
-
-            <div class="cotizaciones-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Cliente / Referencia</th>
-                    <th>Detalle</th>
-                    <th>Monto</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-cotizaciones">
-                  <tr><td colspan="6">Aún no hay pedidos cotizados registrados.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </div>
     </section>
 
     <!-- ========================================== -->
-    <!-- 2. CATEGORÍAS                              -->
+    <!-- 2. COTIZACIONES                            -->
+    <!-- ========================================== -->
+    <section id="sec-cotizaciones" class="tab-panel" role="tabpanel" hidden>
+      <div class="admin-card cotizaciones-card" aria-label="Historial y registro rápido de pedidos cotizados">
+        <div class="admin-list-header">
+          <div>
+            <h2>Historial / registro rápido de pedidos cotizados</h2>
+            <p class="cotizaciones-subtitle">
+              Busca y marca uno o varios accesorios para armar la cotización al instante.
+            </p>
+          </div>
+          <span class="cotizaciones-count" id="cot-contador-total">0 cotizaciones</span>
+        </div>
+
+        <form id="form-cotizacion-rapida" class="cotizacion-form">
+          <div class="form-row">
+            <div>
+              <label for="cot-cliente">Cliente o referencia</label>
+              <input
+                type="text"
+                id="cot-cliente"
+                placeholder="Ej. María · Pedido WhatsApp"
+              />
+            </div>
+
+            <div>
+              <label for="cot-buscar-accesorio">Buscar y seleccionar accesorios</label>
+              <input
+                type="search"
+                id="cot-buscar-accesorio"
+                class="cot-buscar-accesorio"
+                placeholder="Escribe para filtrar (ej. Lazo, Copo)..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="cot-picker-box">
+            <div class="cot-picker-toolbar">
+              <span id="cot-seleccion-resumen">0 accesorios seleccionados</span>
+              <button type="button" id="btn-cot-limpiar-items" class="btn btn-outline btn-sm">
+                Quitar selección
+              </button>
+            </div>
+            <div class="cot-picker-list" id="cot-lista-accesorios" role="group" aria-label="Accesorios disponibles para cotizar">
+              <p class="cot-picker-empty">Cargando accesorios...</p>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="cot-detalle">Detalle / cantidades</label>
+              <input
+                type="text"
+                id="cot-detalle"
+                placeholder="Ej. 2 x Copo Dorado, 1 x Lazo Navidad"
+                required
+              />
+            </div>
+
+            <div>
+              <label for="cot-total">Monto cotizado</label>
+              <input
+                type="number"
+                id="cot-total"
+                min="0"
+                step="0.50"
+                placeholder="00.00"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="cotizacion-form-footer">
+            <select id="cot-estado" class="cot-estado-select" aria-label="Estado inicial de la cotización">
+              <option value="cotizado">Cotizado</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Registrar cotización</button>
+          </div>
+        </form>
+
+        <div class="cotizaciones-toolbar">
+          <input
+            type="search"
+            id="cot-buscar"
+            class="cot-buscar-input"
+            placeholder="Filtrar historial por cliente, accesorio o nota..."
+            autocomplete="off"
+          />
+          <button type="button" id="btn-cot-limpiar-todo" class="btn btn-outline btn-sm">
+            Limpiar historial
+          </button>
+        </div>
+
+        <div class="cotizaciones-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Cliente / Referencia</th>
+                <th>Detalle</th>
+                <th>Monto</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cotizaciones">
+              <tr><td colspan="6">Aún no hay pedidos cotizados registrados.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. CATEGORÍAS                              -->
     <!-- ========================================== -->
     <section id="sec-categorias" class="tab-panel" role="tabpanel" hidden>
       <div class="admin-grid">
@@ -475,7 +482,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- 3. CONFIGURACIÓN DEL SITIO                 -->
+    <!-- 4. CONFIGURACIÓN DEL SITIO                 -->
     <!-- ========================================== -->
     <section id="sec-config" class="tab-panel" role="tabpanel" hidden>
       <div class="admin-card">
@@ -535,7 +542,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- 4. USUARIOS Y ROLES (SOLO ADMIN)           -->
+    <!-- 5. USUARIOS Y ROLES (SOLO ADMIN)           -->
     <!-- ========================================== -->
     <section id="sec-usuarios" class="tab-panel" role="tabpanel" hidden>
       <div class="admin-card">
