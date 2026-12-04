@@ -79,6 +79,23 @@ let btnFavoritoModal = null;
 let btnFiltroFavoritos = null;
 let seccionVistosRecientes = null;
 
+function obtenerInfoEstadoProducto(estadoRaw = '') {
+  const limpio = String(estadoRaw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\s-]+/g, '_')
+    .trim();
+
+  if (limpio === 'agotado') {
+    return { valor: 'agotado', etiqueta: 'Agotado', clase: 'is-agotado' };
+  }
+  if (limpio === 'a_pedido' || limpio === 'apedido' || limpio === 'pedido') {
+    return { valor: 'a_pedido', etiqueta: 'A Pedido', clase: 'is-a-pedido' };
+  }
+  return { valor: 'disponible', etiqueta: 'Disponible', clase: 'is-disponible' };
+}
+
 function leerListaLocal(clave) {
   try {
     const raw = JSON.parse(localStorage.getItem(clave) || '[]');
@@ -929,10 +946,12 @@ function renderCatalogo() {
     const imgUrl = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
     const precioTexto = formatearPrecioTarjeta(prod);
     const favActivo = esFavorito(prod.id);
+    const estadoInfo = obtenerInfoEstadoProducto(prod.estado);
 
     return `
       <article class="product-card" data-id="${prod.id}">
         <div class="product-card__media">
+          <span class="badge-estado ${estadoInfo.clase}">${estadoInfo.etiqueta}</span>
           ${esNovedad(prod) ? `<span class="badge-novedad">Novedad</span>` : ''}
           <button
             type="button"

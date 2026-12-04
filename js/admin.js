@@ -22,6 +22,45 @@ let itemsCotizacionSeleccionados = new Map(); // id -> cantidad
 let detalleEditadoManualmente = false;
 let montoEditadoManualmente = false;
 
+function normalizarEstadoProducto(estadoRaw = '') {
+  const limpio = String(estadoRaw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\s-]+/g, '_')
+    .trim();
+
+  if (limpio === 'agotado') return 'agotado';
+  if (limpio === 'a_pedido' || limpio === 'apedido' || limpio === 'pedido') return 'a_pedido';
+  return 'disponible';
+}
+
+function obtenerInfoEstadoProducto(estadoRaw = '') {
+  const normalizado = normalizarEstadoProducto(estadoRaw);
+  if (normalizado === 'agotado') {
+    return {
+      valor: 'agotado',
+      etiqueta: 'Agotado',
+      clase: 'is-agotado',
+      siguiente: 'disponible'
+    };
+  }
+  if (normalizado === 'a_pedido') {
+    return {
+      valor: 'a_pedido',
+      etiqueta: 'A Pedido',
+      clase: 'is-a-pedido',
+      siguiente: 'agotado'
+    };
+  }
+  return {
+    valor: 'disponible',
+    etiqueta: 'Disponible',
+    clase: 'is-disponible',
+    siguiente: 'a_pedido'
+  };
+}
+
 function convertirDetalleATextarea() {
   const actual = document.getElementById('cot-detalle');
   if (!actual || actual.tagName === 'TEXTAREA') return actual;
@@ -105,7 +144,7 @@ function actualizarVistaPreviaProducto() {
   const precioNum = Number(document.getElementById('prod-precio')?.value || 0);
   const esDesde = Boolean(document.getElementById('prod-es-desde')?.checked);
   const esNovedad = Boolean(document.getElementById('prod-destacado')?.checked);
-  const estadoVal = (document.getElementById('prod-estado')?.value || 'disponible').toLowerCase();
+  const estadoInfo = obtenerInfoEstadoProducto(document.getElementById('prod-estado')?.value);
   const colorVal = (document.getElementById('prod-color')?.value || '').trim();
   const presentacionVal = (document.getElementById('prod-presentacion')?.value || '').trim();
 
@@ -151,15 +190,21 @@ function actualizarVistaPreviaProducto() {
     colorEl.hidden = !colorVal;
   }
 
-  const esAgotado = estadoVal === 'agotado';
+  const esAgotado = estadoInfo.valor === 'agotado';
+  const esAPedido = estadoInfo.valor === 'a_pedido';
+  const esDisponible = estadoInfo.valor === 'disponible';
+
   if (estadoPillEl) {
-    estadoPillEl.textContent = esAgotado ? 'Agotado' : 'Disponible';
+    estadoPillEl.textContent = estadoInfo.etiqueta;
     estadoPillEl.classList.toggle('is-agotado', esAgotado);
-    estadoPillEl.classList.toggle('is-disponible', !esAgotado);
+    estadoPillEl.classList.toggle('is-a-pedido', esAPedido);
+    estadoPillEl.classList.toggle('is-disponible', esDisponible);
   }
 
   if (cardEl) {
     cardEl.classList.toggle('is-agotado', esAgotado);
+    cardEl.classList.toggle('is-a-pedido', esAPedido);
+    cardEl.classList.toggle('is-disponible', esDisponible);
   }
 }
 
@@ -1212,7 +1257,7 @@ async function actualizarCampoRapidoProducto(id, payload, mensajeExito) {
       document.getElementById('prod-precio').value = payload.precio;
     }
     if (payload.estado !== undefined) {
-      document.getElementById('prod-estado').value = payload.estado;
+      document.getElementById('prod-estado').value = normalizarEstadoProducto(payload.estado);
     }
     if (payload.destacado !== undefined) {
       document.getElementById('prod-destacado').checked = Boolean(payload.destacado);
@@ -1243,7 +1288,7 @@ function renderTablaProductos() {
     const presentacionTxt = p.presentacion ? ` · ${escapeHtml(p.presentacion)}` : '';
     const catNombre = p.categorias?.nombre || p.categoria || 'Sin categoría';
     const esNovedad = Boolean(p.destacado || p.novedad || p.es_novedad);
-    const esAgotado = String(p.estado || '').toLowerCase() === 'agotado';
+    const estadoInfo = obtenerInfoEstadoProducto(p.estado);
 
     return `
       <tr>
@@ -1288,12 +1333,12 @@ function renderTablaProductos() {
         <td>
           <button
             type="button"
-            class="inline-pill-btn inline-pill-estado ${esAgotado ? 'is-agotado' : 'is-disponible'} ${claseBloqueado}"
+            class="inline-pill-btn inline-pill-estado ${estadoInfo.clase} ${claseBloqueado}"
             data-toggle-estado="${p.id}"
             ${bloqueadoAttr}
-            title="${edicionRapidaActiva ? 'Cambiar disponibilidad' : 'Activa Edición rápida para modificar estado'}"
+            title="${edicionRapidaActiva ? 'Cambiar estado (Disponible / A Pedido / Agotado)' : 'Activa Edición rápida para modificar estado'}"
           >
-            ${esAgotado ? 'Agotado' : 'Disponible'}
+            ${estadoInfo.etiqueta}
           </button>
         </td>
         <td>
@@ -1333,14 +1378,13 @@ function renderTablaProductos() {
         if (!prod) return;
 
         btn.disabled = true;
-        const nuevoEstado = String(prod.estado || '').toLowerCase() === 'agotado'
-          ? 'disponible'
-          : 'agotado';
+        const actualInfo = obtenerInfoEstadoProducto(prod.estado);
+        const siguienteInfo = obtenerInfoEstadoProducto(actualInfo.siguiente);
 
         await actualizarCampoRapidoProducto(
           id,
-          { estado: nuevoEstado },
-          nuevoEstado === 'disponible' ? 'Estado: Disponible' : 'Estado: Agotado'
+          { estado: siguienteInfo.valor },
+          `Estado: ${siguienteInfo.etiqueta}`
         );
       });
     });
@@ -1417,7 +1461,7 @@ function rellenarFormularioProducto(prod, { modoClon = false } = {}) {
 
   document.getElementById('prod-categoria').value = prod.categoria_id || '';
   document.getElementById('prod-precio').value = prod.precio ?? 0;
-  document.getElementById('prod-estado').value = prod.estado || 'disponible';
+  document.getElementById('prod-estado').value = normalizarEstadoProducto(prod.estado);
   document.getElementById('prod-orden').value = prod.orden ?? 0;
   document.getElementById('prod-es-desde').checked = Boolean(prod.es_desde || prod.mostrar_desde);
   document.getElementById('prod-destacado').checked = Boolean(prod.destacado || prod.novedad || prod.es_novedad);
@@ -1691,7 +1735,7 @@ function registrarEventosFormularios() {
         nombre: document.getElementById('prod-nombre').value.trim(),
         categoria_id: categoriaRaw ? Number(categoriaRaw) : null,
         precio: Number(document.getElementById('prod-precio').value || 0),
-        estado: document.getElementById('prod-estado').value,
+        estado: normalizarEstadoProducto(document.getElementById('prod-estado').value),
         orden: Number(document.getElementById('prod-orden').value || 0),
         es_desde: esDesde,
         mostrar_desde: esDesde,

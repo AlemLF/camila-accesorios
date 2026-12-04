@@ -298,6 +298,12 @@ section.tab-panel > div > div {
   color: #176b3a;
 }
 
+.preview-card-box__badge.is-a-pedido {
+  background-color: #fef9c3;
+  border-color: #fde047;
+  color: #a16207;
+}
+
 .preview-card-box__badge.is-agotado {
   background-color: #fff1f2;
   border-color: #fecdd3;
@@ -314,16 +320,27 @@ section.tab-panel > div > div {
   width: 100%;
   max-width: 245px;
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-light);
+  border: 2px solid var(--border-light);
   border-radius: var(--radius-card);
   padding: 12px 12px 16px;
   text-align: center;
   box-shadow: var(--shadow-card);
-  transition: opacity 0.18s ease, border-color 0.18s ease;
+  transition: opacity 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.preview-product-card.is-disponible {
+  border: 2px solid #16a34a !important;
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.2) !important;
+}
+
+.preview-product-card.is-a-pedido {
+  border: 2px solid #eab308 !important;
+  box-shadow: 0 8px 22px rgba(234, 179, 8, 0.22) !important;
 }
 
 .preview-product-card.is-agotado {
-  opacity: 0.78;
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 8px 22px rgba(220, 38, 38, 0.2) !important;
 }
 
 .preview-product-card__media {
@@ -402,7 +419,6 @@ section.tab-panel > div > div {
   margin-bottom: 14px;
 }
 
-/* Apila "0 accesorios seleccionados" y "Quitar selección" hacia abajo para dar más ancho a la lista */
 .admin-main form.cotizacion-form > div:has(> div + div) {
   grid-template-columns: 155px minmax(0, 1fr);
   gap: 14px;
@@ -451,7 +467,6 @@ section.tab-panel > div > div {
   color: var(--text-muted);
 }
 
-/* Cuadro selector ampliado de ancho y alto */
 .cot-picker-list {
   max-height: 260px;
   min-height: 170px;
@@ -523,13 +538,11 @@ section.tab-panel > div > div {
   color: var(--text-muted);
 }
 
-/* Coloca "Monto cotizado" debajo de "Detalle / cantidades" */
 .admin-main form.cotizacion-form > div:has(#cot-detalle):has(#cot-total) {
   grid-template-columns: 1fr;
   gap: 4px;
 }
 
-/* Casilla "Detalle / cantidades" amplia con salto de línea real */
 .admin-main textarea#cot-detalle,
 .admin-main #cot-detalle {
   display: block;
@@ -843,6 +856,18 @@ section.tab-panel > div > div {
 .admin-main td button.inline-pill-estado.is-disponible:hover:not(:disabled) {
   background-color: #176b3a;
   border-color: #176b3a;
+  color: #ffffff;
+}
+
+.admin-main td button.inline-pill-estado.is-a-pedido {
+  background-color: #fef9c3;
+  border-color: #fde047;
+  color: #a16207;
+}
+
+.admin-main td button.inline-pill-estado.is-a-pedido:hover:not(:disabled) {
+  background-color: #ca8a04;
+  border-color: #ca8a04;
   color: #ffffff;
 }
 

@@ -673,10 +673,37 @@ img {
   object-fit: cover;
 }
 
-.badge-novedad {
+/* Estado en esquina superior izquierda (donde antes estaba Novedad) */
+.badge-estado {
   position: absolute;
   top: 10px;
   left: 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.02em;
+  z-index: 2;
+  backdrop-filter: blur(4px);
+}
+
+.badge-estado.is-disponible {
+  background-color: rgba(234, 250, 241, 0.95);
+  border: 1px solid #bfe8cf;
+  color: #176b3a;
+}
+
+.badge-estado.is-a-pedido {
+  background-color: rgba(254, 249, 195, 0.96);
+  border: 1px solid #fde047;
+  color: #a16207;
+}
+
+/* Novedad movida a la esquina inferior derecha */
+.badge-novedad {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
   background-color: var(--primary);
   color: #ffffff;
   font-size: 0.68rem;
@@ -684,6 +711,8 @@ img {
   padding: 3px 9px;
   border-radius: var(--radius-pill);
   letter-spacing: 0.02em;
+  z-index: 2;
+  box-shadow: 0 4px 10px rgba(228, 24, 120, 0.24);
 }
 
 .product-card__title {
