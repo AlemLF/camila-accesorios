@@ -42,6 +42,9 @@
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-categorias">
           Categorías
         </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-atributos">
+          Colores y Presentación
+        </button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sec-config">
           Configuración
         </button>
@@ -86,45 +89,17 @@
             <form id="form-producto">
               <input type="hidden" id="prod-id" name="prod-id" />
 
-              <label for="prod-nombre">Nombre del producto</label>
-              <input
-                type="text"
-                id="prod-nombre"
-                name="prod-nombre"
-                placeholder="Ej. Lazo Navidad Rojo y Dorado"
-                required
-              />
-
-              <div class="form-row">
+              <!-- Fila 1: Nombre del producto (amplio) + Orden (mitad de ancho) -->
+              <div class="prod-row-nombre-orden">
                 <div>
-                  <label for="prod-categoria">Categoría</label>
-                  <select id="prod-categoria" name="prod-categoria">
-                    <option value="">Sin categoría</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label for="prod-precio">Precio</label>
+                  <label for="prod-nombre">Nombre del producto</label>
                   <input
-                    type="number"
-                    id="prod-precio"
-                    name="prod-precio"
-                    min="0"
-                    step="0.50"
-                    placeholder="00.00"
+                    type="text"
+                    id="prod-nombre"
+                    name="prod-nombre"
+                    placeholder="Ej. Lazo Navidad Rojo y Dorado"
                     required
                   />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div>
-                  <label for="prod-estado">Estado</label>
-                  <select id="prod-estado" name="prod-estado">
-                    <option value="disponible">Disponible</option>
-                    <option value="a_pedido">A Pedido</option>
-                    <option value="agotado">Agotado</option>
-                  </select>
                 </div>
 
                 <div>
@@ -140,54 +115,77 @@
                 </div>
               </div>
 
+              <!-- Fila 2: Categoría + Estado -->
               <div class="form-row">
                 <div>
-                  <label for="prod-color">Color</label>
-                  <input
-                    type="text"
-                    id="prod-color"
-                    name="prod-color"
-                    list="lista-colores-sugeridos"
-                    placeholder="Ej. Rojo, Dorado"
-                  />
-                  <datalist id="lista-colores-sugeridos">
-                    <option value="Rojo"></option>
-                    <option value="Dorado"></option>
-                    <option value="Plateado"></option>
-                    <option value="Rosado"></option>
-                    <option value="Fucsia"></option>
-                    <option value="Celeste"></option>
-                    <option value="Azul"></option>
-                    <option value="Blanco"></option>
-                    <option value="Negro"></option>
-                    <option value="Verde"></option>
-                    <option value="Morado"></option>
-                    <option value="Lila"></option>
-                    <option value="Amarillo"></option>
-                    <option value="Coral"></option>
-                  </datalist>
+                  <label for="prod-categoria">Categoría</label>
+                  <select id="prod-categoria" name="prod-categoria">
+                    <option value="">Sin categoría</option>
+                  </select>
                 </div>
 
                 <div>
-                  <label for="prod-presentacion">Presentación / Venta</label>
+                  <label for="prod-estado">Estado</label>
+                  <select id="prod-estado" name="prod-estado">
+                    <option value="disponible">Disponible</option>
+                    <option value="a_pedido">A Pedido</option>
+                    <option value="agotado">Agotado</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Fila 3: Presentación / Venta + Precio + Botón '+' para múltiples presentaciones -->
+              <div class="prod-row-presentacion-precio">
+                <div>
+                  <label for="prod-presentacion">Presentación</label>
                   <input
                     type="text"
                     id="prod-presentacion"
                     name="prod-presentacion"
                     list="lista-presentaciones-sugeridas"
-                    placeholder="Ej. Unidad, Docena"
+                    placeholder="Ej. Unidad, Metro, Docena"
                   />
-                  <datalist id="lista-presentaciones-sugeridas">
-                    <option value="Unidad"></option>
-                    <option value="Par"></option>
-                    <option value="Media docena"></option>
-                    <option value="Docena"></option>
-                    <option value="Pack x 3"></option>
-                    <option value="Pack x 6"></option>
-                    <option value="Set"></option>
-                    <option value="Metro"></option>
-                  </datalist>
+                  <datalist id="lista-presentaciones-sugeridas"></datalist>
                 </div>
+
+                <div>
+                  <label for="prod-precio">Precio</label>
+                  <input
+                    type="number"
+                    id="prod-precio"
+                    name="prod-precio"
+                    min="0"
+                    step="0.50"
+                    placeholder="00.00"
+                    required
+                  />
+                </div>
+
+                <div class="prod-add-pres-col">
+                  <button
+                    type="button"
+                    id="btn-agregar-presentacion-prod"
+                    class="btn btn-outline btn-add-pres"
+                    title="Agregar otra presentación y precio a este producto"
+                    aria-label="Agregar otra presentación"
+                  >+</button>
+                </div>
+              </div>
+
+              <!-- Lista dinámica de presentaciones adicionales del producto -->
+              <div id="lista-presentaciones-producto" class="prod-pres-lista" hidden></div>
+
+              <!-- Debajo de fila 3: Color -->
+              <div>
+                <label for="prod-color">Color</label>
+                <input
+                  type="text"
+                  id="prod-color"
+                  name="prod-color"
+                  list="lista-colores-sugeridos"
+                  placeholder="Ej. Rojo, Dorado"
+                />
+                <datalist id="lista-colores-sugeridos"></datalist>
               </div>
 
               <label>
@@ -482,67 +480,585 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- 4. CONFIGURACIÓN DEL SITIO                 -->
+    <!-- 4. PRESENTACIÓN / VENTA Y COLORES          -->
     <!-- ========================================== -->
-    <section id="sec-config" class="tab-panel" role="tabpanel" hidden>
-      <div class="admin-card">
-        <h2>Configuración general de la tienda</h2>
+    <section id="sec-atributos" class="tab-panel" role="tabpanel" hidden>
+      <div class="admin-config-stack">
+        <!-- BLOQUE PRESENTACIÓN / VENTA (ARRIBA - TABLA public.presentacion) -->
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h2>Agregar presentación / venta</h2>
+            <p class="cotizaciones-subtitle" style="margin-bottom: 14px;">
+              Agrega presentaciones como Unidad, Metro, Pieza, Docena, Media docena, Par, Set, etc. Se guarda en <code>presentacion</code>.
+            </p>
 
-        <form id="form-config">
-          <div class="form-row">
-            <div>
-              <label for="cfg-marca">Nombre de marca</label>
-              <input type="text" id="cfg-marca" name="cfg-marca" required />
-            </div>
+            <form id="form-nueva-presentacion">
+              <label for="nueva-presentacion-nombre">Presentación / Venta</label>
+              <input
+                type="text"
+                id="nueva-presentacion-nombre"
+                name="nueva-presentacion-nombre"
+                list="lista-presentaciones-sugeridas"
+                placeholder="Ej. Unidad, Metro, Pieza, Docena"
+                required
+              />
 
-            <div>
-              <label for="cfg-lema">Lema / subtítulo</label>
-              <input type="text" id="cfg-lema" name="cfg-lema" />
-            </div>
+              <div class="form-row">
+                <div>
+                  <label for="nueva-presentacion-corta">Etiqueta corta</label>
+                  <input
+                    type="text"
+                    id="nueva-presentacion-corta"
+                    name="nueva-presentacion-corta"
+                    placeholder="Ej. unidad, metro, docena"
+                  />
+                </div>
+
+                <div>
+                  <label for="nueva-presentacion-unidades">Unidades</label>
+                  <input
+                    type="number"
+                    id="nueva-presentacion-unidades"
+                    name="nueva-presentacion-unidades"
+                    min="1"
+                    step="1"
+                    value="1"
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="nueva-presentacion-orden">Orden</label>
+                  <input
+                    type="number"
+                    id="nueva-presentacion-orden"
+                    name="nueva-presentacion-orden"
+                    min="0"
+                    step="1"
+                    value="0"
+                  />
+                </div>
+
+                <div>
+                  <label for="nueva-presentacion-activa">Estado</label>
+                  <select id="nueva-presentacion-activa" name="nueva-presentacion-activa">
+                    <option value="true">Activa</option>
+                    <option value="false">Inactiva</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-topbar-actions">
+                <button type="submit" class="btn btn-primary">Agregar presentación</button>
+                <button type="button" id="btn-limpiar-presentacion-item" class="btn btn-outline">Limpiar</button>
+              </div>
+            </form>
           </div>
 
-          <div class="form-row">
-            <div>
-              <label for="cfg-wa">Número de WhatsApp (con código de país)</label>
-              <input type="text" id="cfg-wa" name="cfg-wa" placeholder="51900000000" required />
-            </div>
+          <div class="admin-card">
+            <h2>Presentaciones / Venta registradas en Supabase</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Presentación</th>
+                  <th>Etiqueta</th>
+                  <th>Unidades</th>
+                  <th>Orden</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-presentaciones-catalogo">
+                <tr><td colspan="6">Cargando presentaciones...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-            <div>
-              <label for="cfg-moneda">Símbolo de moneda</label>
-              <input type="text" id="cfg-moneda" name="cfg-moneda" value="S/" required />
-            </div>
+        <!-- BLOQUE COLORES (ABAJO - TABLA public.colores) -->
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h2>Agregar color</h2>
+            <p class="cotizaciones-subtitle" style="margin-bottom: 14px;">
+              Al escribir el color, se genera el código hexadecimal automáticamente y el círculo muestra el color al instante. Se guarda en <code>colores</code>.
+            </p>
+
+            <form id="form-nuevo-color">
+              <label for="nuevo-color-nombre">Color</label>
+              <div class="color-picker-control">
+                <span
+                  class="color-swatch-circle color-swatch-circle--lg"
+                  id="swatch-nuevo-color"
+                  aria-hidden="true"
+                ></span>
+                <input
+                  type="text"
+                  id="nuevo-color-nombre"
+                  name="nuevo-color-nombre"
+                  placeholder="Ej. Amarillo, Turquesa, Coral"
+                  required
+                />
+              </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="nuevo-color-hex">Código hex (automático)</label>
+                  <input
+                    type="text"
+                    id="nuevo-color-hex"
+                    name="nuevo-color-hex"
+                    placeholder="#fb7185"
+                  />
+                </div>
+
+                <div>
+                  <label for="nuevo-color-orden">Orden</label>
+                  <input
+                    type="number"
+                    id="nuevo-color-orden"
+                    name="nuevo-color-orden"
+                    min="0"
+                    step="1"
+                    value="0"
+                  />
+                </div>
+              </div>
+
+              <div class="admin-topbar-actions">
+                <button type="submit" class="btn btn-primary">Guardar color</button>
+                <button type="button" id="btn-limpiar-nuevo-color" class="btn btn-outline">Limpiar</button>
+              </div>
+            </form>
           </div>
 
-          <label for="cfg-mensaje-wa">Mensaje base para WhatsApp</label>
-          <textarea
-            id="cfg-mensaje-wa"
-            name="cfg-mensaje-wa"
-            rows="3"
-            placeholder="Hola Camila Accesorios, deseo realizar el siguiente pedido:"
-          ></textarea>
-
-          <div class="form-row">
-            <div>
-              <label for="cfg-fb">URL Facebook</label>
-              <input type="url" id="cfg-fb" name="cfg-fb" placeholder="https://facebook.com/..." />
-            </div>
-
-            <div>
-              <label for="cfg-ig">URL Instagram</label>
-              <input type="url" id="cfg-ig" name="cfg-ig" placeholder="https://instagram.com/..." />
-            </div>
+          <div class="admin-card">
+            <h2>Colores registrados en Supabase</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Muestra</th>
+                  <th>Color</th>
+                  <th>Hex</th>
+                  <th>Orden</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-colores-catalogo">
+                <tr><td colspan="5">Cargando colores...</td></tr>
+              </tbody>
+            </table>
           </div>
-
-          <label for="cfg-tt">URL TikTok</label>
-          <input type="url" id="cfg-tt" name="cfg-tt" placeholder="https://tiktok.com/..." />
-
-          <button type="submit" class="btn btn-primary">Guardar configuración</button>
-        </form>
+        </div>
       </div>
     </section>
 
     <!-- ========================================== -->
-    <!-- 5. USUARIOS Y ROLES (SOLO ADMIN)           -->
+    <!-- 5. CONFIGURACIÓN DEL SITIO                 -->
+    <!-- ========================================== -->
+    <section id="sec-config" class="tab-panel" role="tabpanel" hidden>
+      <div class="admin-config-stack">
+        <!-- BLOQUE A: CONFIGURACIÓN GENERAL DE LA TIENDA -->
+        <div class="admin-config-split">
+          <div class="admin-config-aside">
+            <h2>Configuración general de la tienda</h2>
+            <p class="admin-config-help">
+              Datos principales del negocio, número de WhatsApp para pedidos y enlaces a redes sociales.
+            </p>
+          </div>
+
+          <div class="admin-card">
+            <form id="form-config">
+              <div class="form-row">
+                <div>
+                  <label for="cfg-marca">Nombre de marca</label>
+                  <input type="text" id="cfg-marca" name="cfg-marca" required />
+                </div>
+
+                <div>
+                  <label for="cfg-lema">Lema / subtítulo</label>
+                  <input type="text" id="cfg-lema" name="cfg-lema" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="cfg-wa">Número de WhatsApp (con código de país)</label>
+                  <input type="text" id="cfg-wa" name="cfg-wa" placeholder="51900000000" required />
+                </div>
+
+                <div>
+                  <label for="cfg-moneda">Símbolo de moneda</label>
+                  <input type="text" id="cfg-moneda" name="cfg-moneda" value="S/" required />
+                </div>
+              </div>
+
+              <label for="cfg-mensaje-wa">Mensaje base para WhatsApp</label>
+              <textarea
+                id="cfg-mensaje-wa"
+                name="cfg-mensaje-wa"
+                rows="3"
+                placeholder="Hola Camila Accesorios, deseo realizar el siguiente pedido:"
+              ></textarea>
+
+              <div class="form-row">
+                <div>
+                  <label for="cfg-fb">URL Facebook</label>
+                  <input type="url" id="cfg-fb" name="cfg-fb" placeholder="https://facebook.com/..." />
+                </div>
+
+                <div>
+                  <label for="cfg-ig">URL Instagram</label>
+                  <input type="url" id="cfg-ig" name="cfg-ig" placeholder="https://instagram.com/..." />
+                </div>
+              </div>
+
+              <label for="cfg-tt">URL TikTok</label>
+              <input type="url" id="cfg-tt" name="cfg-tt" placeholder="https://tiktok.com/..." />
+
+              <button type="submit" class="btn btn-primary">Guardar configuración</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- BLOQUE B: PRESENTACIÓN DE TIENDA (INDEPENDIENTE) -->
+        <div class="admin-config-split" id="bloque-presentacion-tienda">
+          <div class="admin-config-aside">
+            <h2>Presentación de tienda</h2>
+            <p class="admin-config-help">
+              Textos de la barra superior, portada principal (Hero), encabezados del catálogo y rutas de logo y banner.
+            </p>
+          </div>
+
+          <div class="admin-card">
+            <form id="form-presentacion-tienda">
+              <div class="form-row">
+                <div>
+                  <label for="pres-topbar-envio">Barra superior: envío</label>
+                  <input
+                    type="text"
+                    id="pres-topbar-envio"
+                    name="pres-topbar-envio"
+                    placeholder="Envíos a todo el Perú"
+                  />
+                </div>
+
+                <div>
+                  <label for="pres-topbar-calidad">Barra superior: calidad</label>
+                  <input
+                    type="text"
+                    id="pres-topbar-calidad"
+                    name="pres-topbar-calidad"
+                    placeholder="Hechos a mano"
+                  />
+                </div>
+              </div>
+
+              <label for="pres-topbar-wa">Barra superior: WhatsApp</label>
+              <input
+                type="text"
+                id="pres-topbar-wa"
+                name="pres-topbar-wa"
+                placeholder="Consultas por WhatsApp"
+              />
+
+              <label for="pres-hero-titulo">Título principal (Hero)</label>
+              <input
+                type="text"
+                id="pres-hero-titulo"
+                name="pres-hero-titulo"
+                placeholder="Lazos Artesanales"
+              />
+
+              <label for="pres-hero-subtitulo">Subtítulo principal (Hero)</label>
+              <input
+                type="text"
+                id="pres-hero-subtitulo"
+                name="pres-hero-subtitulo"
+                placeholder="Diseños únicos, coloridos y llenos de estilo para cada ocasión."
+              />
+
+              <div class="form-row">
+                <div>
+                  <label for="pres-cat-eyebrow">Antetítulo catálogo</label>
+                  <input
+                    type="text"
+                    id="pres-cat-eyebrow"
+                    name="pres-cat-eyebrow"
+                    placeholder="UN DETALLE PARA CADA MOMENTO"
+                  />
+                </div>
+
+                <div>
+                  <label for="pres-cat-titulo">Título catálogo</label>
+                  <input
+                    type="text"
+                    id="pres-cat-titulo"
+                    name="pres-cat-titulo"
+                    placeholder="Catálogo de Lazos y Accesorios"
+                  />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div>
+                  <label for="pres-logo-url">Ruta / URL logo</label>
+                  <input
+                    type="text"
+                    id="pres-logo-url"
+                    name="pres-logo-url"
+                    placeholder="img/logo.jpeg"
+                  />
+                </div>
+
+                <div>
+                  <label for="pres-banner-url">Ruta / URL banner</label>
+                  <input
+                    type="text"
+                    id="pres-banner-url"
+                    name="pres-banner-url"
+                    placeholder="img/banner.jpeg"
+                  />
+                </div>
+              </div>
+
+              <div class="admin-topbar-actions">
+                <button type="submit" class="btn btn-primary">Guardar presentación</button>
+                <button type="button" id="btn-cancelar-presentacion" class="btn btn-outline">Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- BLOQUE C: COLORES DE LA TIENDA (INDEPENDIENTE) -->
+        <div class="admin-config-split" id="bloque-colores-tienda">
+          <div class="admin-config-aside">
+            <h2>Colores de la tienda</h2>
+            <p class="admin-config-help">
+              Colores de botones, bordes normal y hover, estados hover y bordes de disponibilidad. Se aplican en todos los botones de la tienda y administración.
+            </p>
+          </div>
+
+          <div class="admin-card">
+            <form id="form-colores-tienda">
+              <div class="form-row">
+                <div class="color-picker-field">
+                  <label for="clr-btn-fondo">Botón fondo (normal)</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-btn-fondo" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-btn-fondo"
+                      name="clr-btn-fondo"
+                      class="color-hex-input"
+                      placeholder="#fde8f2"
+                    />
+                    <select
+                      id="select-clr-btn-fondo"
+                      class="color-db-select"
+                      data-color-target="clr-btn-fondo"
+                      aria-label="Elegir color de base de datos para Botón fondo (normal)"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="color-picker-field">
+                  <label for="clr-btn-texto">Botón texto (normal)</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-btn-texto" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-btn-texto"
+                      name="clr-btn-texto"
+                      class="color-hex-input"
+                      placeholder="#e41878"
+                    />
+                    <select
+                      id="select-clr-btn-texto"
+                      class="color-db-select"
+                      data-color-target="clr-btn-texto"
+                      aria-label="Elegir color de base de datos para Botón texto (normal)"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="color-picker-field">
+                  <label for="clr-btn-borde">Botón borde (normal)</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-btn-borde" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-btn-borde"
+                      name="clr-btn-borde"
+                      class="color-hex-input"
+                      placeholder="#f8c6de"
+                    />
+                    <select
+                      id="select-clr-btn-borde"
+                      class="color-db-select"
+                      data-color-target="clr-btn-borde"
+                      aria-label="Elegir color de base de datos para Botón borde (normal)"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="color-picker-field">
+                  <label for="clr-btn-hover-borde">Botón borde (hover)</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-btn-hover-borde" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-btn-hover-borde"
+                      name="clr-btn-hover-borde"
+                      class="color-hex-input"
+                      placeholder="#e41878"
+                    />
+                    <select
+                      id="select-clr-btn-hover-borde"
+                      class="color-db-select"
+                      data-color-target="clr-btn-hover-borde"
+                      aria-label="Elegir color de base de datos para Botón borde (hover)"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="color-picker-field">
+                  <label for="clr-btn-hover-fondo">Botón fondo (hover)</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-btn-hover-fondo" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-btn-hover-fondo"
+                      name="clr-btn-hover-fondo"
+                      class="color-hex-input"
+                      placeholder="#e41878"
+                    />
+                    <select
+                      id="select-clr-btn-hover-fondo"
+                      class="color-db-select"
+                      data-color-target="clr-btn-hover-fondo"
+                      aria-label="Elegir color de base de datos para Botón fondo (hover)"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="color-picker-field">
+                  <label for="clr-btn-hover-texto">Botón texto (hover)</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-btn-hover-texto" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-btn-hover-texto"
+                      name="clr-btn-hover-texto"
+                      class="color-hex-input"
+                      placeholder="#ffffff"
+                    />
+                    <select
+                      id="select-clr-btn-hover-texto"
+                      class="color-db-select"
+                      data-color-target="clr-btn-hover-texto"
+                      aria-label="Elegir color de base de datos para Botón texto (hover)"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="color-picker-field">
+                  <label for="clr-borde-disponible">Borde Disponible</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-borde-disponible" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-borde-disponible"
+                      name="clr-borde-disponible"
+                      class="color-hex-input"
+                      placeholder="#16a34a"
+                    />
+                    <select
+                      id="select-clr-borde-disponible"
+                      class="color-db-select"
+                      data-color-target="clr-borde-disponible"
+                      aria-label="Elegir color de base de datos para Borde Disponible"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="color-picker-field">
+                  <label for="clr-borde-pedido">Borde A Pedido</label>
+                  <div class="color-picker-control">
+                    <span class="color-swatch-circle" id="swatch-clr-borde-pedido" aria-hidden="true"></span>
+                    <input
+                      type="text"
+                      id="clr-borde-pedido"
+                      name="clr-borde-pedido"
+                      class="color-hex-input"
+                      placeholder="#eab308"
+                    />
+                    <select
+                      id="select-clr-borde-pedido"
+                      class="color-db-select"
+                      data-color-target="clr-borde-pedido"
+                      aria-label="Elegir color de base de datos para Borde A Pedido"
+                    >
+                      <option value="">BD...</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="color-picker-field color-picker-field--full">
+                <label for="clr-borde-agotado">Borde Agotado</label>
+                <div class="color-picker-control">
+                  <span class="color-swatch-circle" id="swatch-clr-borde-agotado" aria-hidden="true"></span>
+                  <input
+                    type="text"
+                    id="clr-borde-agotado"
+                    name="clr-borde-agotado"
+                    class="color-hex-input"
+                    placeholder="#dc2626"
+                  />
+                  <select
+                    id="select-clr-borde-agotado"
+                    class="color-db-select"
+                    data-color-target="clr-borde-agotado"
+                    aria-label="Elegir color de base de datos para Borde Agotado"
+                  >
+                    <option value="">BD...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-topbar-actions">
+                <button type="submit" class="btn btn-primary">Guardar color</button>
+                <button type="button" id="btn-cancelar-colores" class="btn btn-outline">Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 6. USUARIOS Y ROLES (SOLO ADMIN)           -->
     <!-- ========================================== -->
     <section id="sec-usuarios" class="tab-panel" role="tabpanel" hidden>
       <div class="admin-card">

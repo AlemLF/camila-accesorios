@@ -206,12 +206,186 @@ body.admin-body {
 .admin-grid,
 .panel-grid,
 .admin-two-col,
-section.tab-panel.active > div:has(> form),
-section.tab-panel:not([hidden]) > div:has(> form) {
+section.tab-panel.active > div:not(.admin-config-stack):has(> form),
+section.tab-panel:not([hidden]) > div:not(.admin-config-stack):has(> form) {
   display: grid;
   grid-template-columns: 420px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
+}
+
+/* Fila 1 de Producto: Nombre más amplio + Orden reducido a la mitad */
+.admin-main form#form-producto > .prod-row-nombre-orden {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  gap: 10px;
+  align-items: start;
+}
+
+.admin-main form#form-producto > .prod-row-nombre-orden > div {
+  min-width: 0;
+}
+
+/* Fila 3 de Producto: Presentación + Precio + Botón '+' */
+.admin-main form#form-producto > .prod-row-presentacion-precio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.admin-main form#form-producto > .prod-row-presentacion-precio > div {
+  min-width: 0;
+}
+
+.prod-add-pres-col {
+  padding-top: 23px;
+}
+
+.admin-body .btn.btn-add-pres {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.prod-pres-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+  margin-bottom: 12px;
+}
+
+.prod-pres-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.prod-pres-chip__del {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.prod-pres-chip__del:hover {
+  color: #be123c;
+}
+
+/* SECCIÓN DE CONFIGURACIÓN, PRESENTACIÓN Y COLORES DE TIENDA */
+.admin-config-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.admin-config-split {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.admin-config-aside {
+  background: linear-gradient(180deg, #ffffff 0%, #fff9fc 100%);
+  border: 1px solid var(--border-light);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-card);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-card);
+}
+
+.admin-config-aside h2 {
+  font-size: 1.06rem;
+  margin-bottom: 8px;
+  color: #1f1b24;
+}
+
+.admin-config-help {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-bottom: 0;
+}
+
+/* SELECTOR DE COLORES CON CÍRCULO Y LISTA DESPLEGABLE DE BD */
+.color-picker-field {
+  min-width: 0;
+}
+
+.color-picker-field--full {
+  margin-bottom: 12px;
+}
+
+.color-picker-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.color-picker-field--full .color-picker-control {
+  max-width: calc(50% - 6px);
+}
+
+.color-swatch-circle {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 50%;
+  border: 2px solid #e5dce2;
+  background-color: #ffffff;
+  box-shadow: 0 2px 6px rgba(31, 27, 36, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  transition: background-color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+}
+
+.color-swatch-circle--lg {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+}
+
+.color-swatch-circle--sm {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.admin-main input[type="text"].color-hex-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.83rem;
+}
+
+.admin-main select.color-db-select {
+  flex: 0 0 138px;
+  width: 138px;
+  margin-bottom: 0;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #2d2933;
+  background-color: #fffafd;
 }
 
 .admin-form-column,
@@ -226,7 +400,7 @@ section.tab-panel:not([hidden]) > div:has(> form) {
 .panel-card,
 section.tab-panel form,
 section.tab-panel .table-wrap,
-section.tab-panel > div > div {
+section.tab-panel > div:not(.admin-config-stack) > div {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-card);
@@ -738,14 +912,18 @@ section.tab-panel > div > div {
   font-size: 0.78rem;
   font-weight: 700;
   color: #2d2933;
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--border-light);
 }
 
 .admin-main td {
-  padding: 12px;
+  padding: 12px 10px;
   border-bottom: 1px solid #f4eff3;
   vertical-align: middle;
+}
+
+.admin-main td:last-child {
+  white-space: nowrap;
 }
 
 .admin-main tbody tr:hover {
@@ -761,19 +939,18 @@ section.tab-panel > div > div {
   border: 1px solid var(--border-light);
 }
 
-/* Botones de acción en filas (Editar, Clonar, Eliminar): mismo ancho y alto exactos */
+/* Botones de acción en filas (Editar, Clonar, Eliminar): uno debajo del otro */
 .admin-main td button:not(.inline-pill-btn):not(.cot-btn-pdf),
 .admin-main td .btn-sm:not(.inline-pill-btn):not(.cot-btn-pdf),
 .admin-main td .btn-danger:not(.inline-pill-btn):not(.cot-btn-pdf) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 72px;
   min-width: 72px;
   max-width: 72px;
   height: 28px;
   padding: 0 8px;
-  line-height: 1;
+  line-height: 26px;
+  text-align: center;
   border-radius: 8px;
   border: 1px solid var(--primary-border);
   background-color: var(--primary-soft);
@@ -781,9 +958,15 @@ section.tab-panel > div > div {
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
-  margin-right: 4px;
+  margin-right: 0;
   margin-bottom: 4px;
   transition: all 0.18s ease;
+}
+
+.admin-main td button:not(.inline-pill-btn):not(.cot-btn-pdf):last-child,
+.admin-main td .btn-sm:not(.inline-pill-btn):not(.cot-btn-pdf):last-child,
+.admin-main td .btn-danger:not(.inline-pill-btn):not(.cot-btn-pdf):last-child {
+  margin-bottom: 0;
 }
 
 .admin-main td button:not(.inline-pill-btn):not(.cot-btn-pdf):hover:not(:disabled),
@@ -882,21 +1065,44 @@ section.tab-panel > div > div {
   color: #ffffff;
 }
 
-.inline-price-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* CADA PRESENTACIÓN EN UNA LÍNEA ("8.00 docena"), UNA DEBAJO DE OTRA */
+.inline-price-cell {
+  white-space: nowrap;
+  min-width: 170px;
 }
 
-.inline-price-prefix {
-  font-size: 0.73rem;
-  font-weight: 600;
+.inline-price-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.inline-price-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.inline-price-amount {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.inline-price-unit {
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .admin-main input[type="number"].inline-price-input {
-  width: 78px;
-  padding: 4px 7px;
+  width: 72px;
+  padding: 3px 6px;
   margin-bottom: 0;
   border-radius: 8px;
   border: 1px solid var(--border-light);
@@ -949,13 +1155,6 @@ section.tab-panel > div > div {
   opacity: 0.9;
 }
 
-.inline-pres-text {
-  display: block;
-  margin-top: 3px;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
 /* NOTIFICACIÓN RÁPIDA DEL PANEL */
 .admin-toast {
   position: fixed;
@@ -991,12 +1190,29 @@ section.tab-panel > div > div {
     margin-left: 0;
   }
 
+  .admin-config-split {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .color-picker-field--full .color-picker-control {
+    max-width: 100%;
+  }
+
   .admin-grid,
   .admin-layout,
   .panel-grid,
   .tab-panel > div[style*="grid"],
   section.active > div {
     grid-template-columns: 1fr !important;
+  }
+
+  .admin-main form#form-producto > .prod-row-nombre-orden {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-main form#form-producto > .prod-row-presentacion-precio {
+    grid-template-columns: minmax(0, 1fr) 92px auto;
   }
 
   .admin-main form.cotizacion-form > div:has(> div + div) {

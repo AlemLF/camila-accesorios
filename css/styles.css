@@ -7,6 +7,20 @@
   --primary-hover: #c51165;
   --primary-soft: #fde8f2;
   --primary-border: #f8c6de;
+
+  /* Variables dinámicas de botones (controladas desde "Colores de la tienda") */
+  --btn-bg: #fde8f2;
+  --btn-color: #e41878;
+  --btn-border: #f8c6de;
+  --btn-hover-bg: #e41878;
+  --btn-hover-color: #ffffff;
+  --btn-hover-border: #e41878;
+
+  /* Variables dinámicas de bordes de estado */
+  --borde-disponible: #16a34a;
+  --borde-pedido: #eab308;
+  --borde-agotado: #dc2626;
+
   --plum-title: #6b1d47;
   --text-main: #232026;
   --text-muted: #6e6873;
@@ -51,6 +65,159 @@ select {
 img {
   display: block;
   max-width: 100%;
+}
+
+/* =========================================================
+   BOTONES GLOBALES (TIENDA + ADMINISTRACIÓN)
+   ========================================================= */
+.btn-bag,
+.btn-clear-filters,
+.btn-filtro-favoritos,
+.product-card__quick-add,
+.product-card__link,
+.modal-detalle__acciones .btn-pill,
+.modal-detalle__acciones .btn-pill--full,
+.btn-consultar-modelo,
+.btn-favorito-modal,
+.btn-enviar-whatsapp,
+.modal-detalle__add,
+.btn-bolsa,
+.cart-btn,
+#btn-bolsa,
+.btn-agregar,
+.btn-add-cart,
+.add-to-cart,
+.btn-favoritos,
+.btn-mis-favoritos,
+#btn-mis-favoritos,
+#btn-favoritos,
+.btn-limpiar-filtros,
+#btn-limpiar-filtros,
+#limpiar-filtros,
+.bolsa-item__controls button,
+.admin-body .btn:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear),
+.admin-body button:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear) {
+  background-color: var(--btn-bg);
+  color: var(--btn-color);
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: var(--btn-border);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.15s ease,
+    box-shadow 0.18s ease;
+}
+
+.btn-bag:hover,
+.btn-clear-filters:hover,
+.btn-filtro-favoritos:hover,
+.product-card__quick-add:hover,
+.product-card__link:hover,
+.modal-detalle__acciones .btn-pill:hover,
+.modal-detalle__acciones .btn-pill--full:hover,
+.btn-consultar-modelo:hover,
+.btn-favorito-modal:hover,
+.btn-favorito-modal.is-active,
+.btn-filtro-favoritos.is-active,
+.btn-enviar-whatsapp:hover,
+.modal-detalle__add:hover,
+.btn-favoritos.is-active,
+.btn-mis-favoritos.is-active,
+#btn-mis-favoritos.is-active,
+.btn-bolsa:hover,
+.cart-btn:hover,
+#btn-bolsa:hover,
+.btn-agregar:hover,
+.btn-add-cart:hover,
+.add-to-cart:hover,
+.btn-favoritos:hover,
+.btn-mis-favoritos:hover,
+#btn-mis-favoritos:hover,
+#btn-favoritos:hover,
+.btn-limpiar-filtros:hover,
+#btn-limpiar-filtros:hover,
+#limpiar-filtros:hover,
+.bolsa-item__controls button:hover,
+.admin-body .btn:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear):hover,
+.admin-body button:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear):hover {
+  background-color: var(--btn-hover-bg);
+  color: var(--btn-hover-color);
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: var(--btn-hover-border);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(228, 24, 120, 0.2);
+}
+
+.btn-bag:active,
+.btn-clear-filters:active,
+.btn-filtro-favoritos:active,
+.product-card__quick-add:active,
+.product-card__link:active,
+.modal-detalle__acciones .btn-pill:active,
+.modal-detalle__acciones .btn-pill--full:active,
+.btn-consultar-modelo:active,
+.btn-favorito-modal:active,
+.btn-enviar-whatsapp:active,
+.modal-detalle__add:active,
+.btn-bolsa:active,
+.cart-btn:active,
+#btn-bolsa:active,
+.btn-agregar:active,
+.btn-add-cart:active,
+.add-to-cart:active,
+.btn-favoritos:active,
+.btn-mis-favoritos:active,
+#btn-mis-favoritos:active,
+#btn-favoritos:active,
+.btn-limpiar-filtros:active,
+#btn-limpiar-filtros:active,
+#limpiar-filtros:active,
+.bolsa-item__controls button:active,
+.admin-body .btn:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear):active,
+.admin-body button:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear):active {
+  background-color: var(--btn-hover-bg);
+  color: var(--btn-hover-color);
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: var(--btn-hover-border);
+  transform: translateY(0);
+}
+
+.btn-bag:focus-visible,
+.btn-clear-filters:focus-visible,
+.btn-filtro-favoritos:focus-visible,
+.product-card__quick-add:focus-visible,
+.product-card__link:focus-visible,
+.modal-detalle__acciones .btn-pill:focus-visible,
+.modal-detalle__acciones .btn-pill--full:focus-visible,
+.btn-consultar-modelo:focus-visible,
+.btn-favorito-modal:focus-visible,
+.btn-enviar-whatsapp:focus-visible,
+.modal-detalle__add:focus-visible,
+.btn-bolsa:focus-visible,
+.cart-btn:focus-visible,
+#btn-bolsa:focus-visible,
+.btn-agregar:focus-visible,
+.btn-add-cart:focus-visible,
+.add-to-cart:focus-visible,
+.btn-favoritos:focus-visible,
+.btn-mis-favoritos:focus-visible,
+#btn-mis-favoritos:focus-visible,
+#btn-favoritos:focus-visible,
+.btn-limpiar-filtros:focus-visible,
+#btn-limpiar-filtros:focus-visible,
+#limpiar-filtros:focus-visible,
+.bolsa-item__controls button:focus-visible,
+.admin-body .btn:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear):focus-visible,
+.admin-body button:not(.tab-btn):not(.btn-close):not(.modal-close):not(.admin-search-clear):focus-visible {
+  outline: 2px solid var(--btn-hover-border);
+  outline-offset: 2px;
 }
 
 .login-logo {
@@ -207,20 +374,8 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background-color: var(--primary-soft);
-  color: var(--primary);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-pill);
   padding: 7px 14px;
   font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.btn-bag:hover {
-  background-color: var(--primary);
-  color: #ffffff;
 }
 
 .btn-bag svg {
@@ -229,7 +384,7 @@ img {
 }
 
 .bag-count {
-  background-color: var(--primary);
+  background-color: var(--btn-color);
   color: #ffffff;
   font-size: 0.72rem;
   min-width: 18px;
@@ -239,11 +394,12 @@ img {
   align-items: center;
   justify-content: center;
   padding: 0 5px;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .btn-bag:hover .bag-count {
-  background-color: #ffffff;
-  color: var(--primary);
+  background-color: var(--btn-hover-color);
+  color: var(--btn-hover-bg);
 }
 
 /* 3. PORTADA / HERO */
@@ -443,16 +599,16 @@ img {
 }
 
 .category-btn.is-active {
-  background-color: var(--primary-soft);
-  color: var(--primary);
+  background-color: var(--btn-bg);
+  color: var(--btn-color);
   font-weight: 700;
 }
 
 .category-count {
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--primary);
-  background-color: var(--primary-soft);
+  color: var(--btn-color);
+  background-color: var(--btn-bg);
   min-width: 22px;
   height: 22px;
   border-radius: 999px;
@@ -516,26 +672,14 @@ img {
 }
 
 .select-control:focus {
-  outline: 2px solid var(--primary-border);
+  outline: 2px solid var(--btn-border);
   border-color: var(--primary);
 }
 
 .btn-clear-filters {
   width: 100%;
   padding: 9px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--primary-border);
-  background-color: var(--bg-soft-pink);
-  color: var(--primary);
   font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.btn-clear-filters:hover {
-  background-color: var(--primary);
-  color: #ffffff;
 }
 
 /* ENCABEZADO DEL CATÁLOGO */
@@ -612,7 +756,7 @@ img {
 }
 
 .search-box input:focus {
-  outline: 2px solid var(--primary-border);
+  outline: 2px solid var(--btn-border);
   border-color: var(--primary);
 }
 
@@ -652,7 +796,7 @@ img {
 .product-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-hover);
-  border-color: var(--primary-border);
+  border-color: var(--btn-border);
 }
 
 .product-card__media {
@@ -673,7 +817,6 @@ img {
   object-fit: cover;
 }
 
-/* Estado en esquina superior izquierda (donde antes estaba Novedad) */
 .badge-estado {
   position: absolute;
   top: 10px;
@@ -689,17 +832,22 @@ img {
 
 .badge-estado.is-disponible {
   background-color: rgba(234, 250, 241, 0.95);
-  border: 1px solid #bfe8cf;
+  border: 1px solid var(--borde-disponible);
   color: #176b3a;
 }
 
 .badge-estado.is-a-pedido {
   background-color: rgba(254, 249, 195, 0.96);
-  border: 1px solid #fde047;
+  border: 1px solid var(--borde-pedido);
   color: #a16207;
 }
 
-/* Novedad movida a la esquina inferior derecha */
+.badge-estado.is-agotado {
+  background-color: rgba(254, 226, 226, 0.96);
+  border: 1px solid var(--borde-agotado);
+  color: #991b1b;
+}
+
 .badge-novedad {
   position: absolute;
   right: 10px;
@@ -730,18 +878,20 @@ img {
 }
 
 .product-card__link {
-  background: none;
-  border: none;
-  color: var(--primary);
+  background-color: var(--btn-bg);
+  color: var(--btn-color);
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: var(--btn-border);
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   align-self: center;
-  padding: 2px 6px;
+  padding: 5px 14px;
 }
 
 .product-card__link:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .empty-state {
@@ -765,7 +915,7 @@ img {
 
 .tiktok-inspiration__card {
   background: linear-gradient(120deg, #ffffff 0%, #fff0f6 100%);
-  border: 1px solid var(--primary-border);
+  border: 1px solid var(--btn-border);
   border-radius: var(--radius-card);
   padding: 22px 26px;
   box-shadow: var(--shadow-card);
@@ -944,7 +1094,6 @@ img {
   width: fit-content;
 }
 
-/* Botones de acción en el modal de detalle: rosa bajito + texto fucsia -> fucsia + texto blanco al hover */
 .modal-detalle__acciones .btn-pill,
 .modal-detalle__acciones .btn-pill--full,
 .btn-consultar-modelo,
@@ -957,27 +1106,9 @@ img {
   min-width: 100%;
   margin-top: 0;
   padding: 8px 16px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--primary-border);
-  background-color: var(--primary-soft);
-  color: var(--primary);
   font-size: 0.82rem;
-  font-weight: 700;
   box-shadow: none;
-  cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
-}
-
-.modal-detalle__acciones .btn-pill:hover,
-.modal-detalle__acciones .btn-pill--full:hover,
-.btn-consultar-modelo:hover,
-.btn-favorito-modal:hover,
-.btn-favorito-modal.is-active {
-  background-color: var(--primary);
-  color: #ffffff;
-  border-color: var(--primary);
-  transform: translateY(-1px);
 }
 
 .drawer-backdrop {
@@ -1132,21 +1263,8 @@ img {
 }
 
 .product-card__quick-add {
-  background-color: var(--primary-soft);
-  color: var(--primary);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-pill);
   padding: 5px 14px;
   font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
-}
-
-.product-card__quick-add:hover {
-  background-color: var(--primary);
-  color: #ffffff;
-  transform: translateY(-1px);
 }
 
 .bolsa-item {
@@ -1212,18 +1330,20 @@ img {
 .bolsa-item__controls button {
   padding: 3px 9px;
   border-radius: 8px;
-  border: 1px solid var(--border-light);
-  background-color: #ffffff;
-  color: var(--text-main);
+  border-width: 1.5px;
+  border-style: solid;
+  border-color: var(--btn-border);
+  background-color: var(--btn-bg);
+  color: var(--btn-color);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .bolsa-item__controls button:hover {
-  background-color: var(--primary-soft);
-  border-color: var(--primary-border);
-  color: var(--primary);
+  background-color: var(--btn-hover-bg);
+  border-color: var(--btn-hover-border);
+  color: var(--btn-hover-color);
 }
 
 .toast-bolsa-rapida {
@@ -1256,30 +1376,13 @@ img {
 
 .btn-filtro-favoritos {
   width: 100%;
-  border: 1px solid var(--primary-border);
-  background-color: #ffffff;
-  color: var(--primary);
   border-radius: 14px;
   padding: 10px 14px;
   font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
-}
-
-.btn-filtro-favoritos:hover {
-  background-color: var(--primary-soft);
-  transform: translateY(-1px);
-}
-
-.btn-filtro-favoritos.is-active {
-  background-color: var(--primary);
-  color: #ffffff;
-  border-color: var(--primary);
 }
 
 .product-card__fav {
@@ -1372,7 +1475,7 @@ img {
 }
 
 .vistos-recientes__chip:hover {
-  border-color: var(--primary-border);
+  border-color: var(--btn-border);
   transform: translateY(-1px);
 }
 

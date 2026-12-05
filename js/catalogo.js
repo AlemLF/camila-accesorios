@@ -4,24 +4,61 @@ const CLAVE_BOLSA = 'camila_accesorios_bolsa_sesion_v1';
 const CLAVE_BOLSA_LEGADO = 'camila_accesorios_bolsa_v1';
 const CLAVE_FAVORITOS = 'camila_accesorios_favoritos_v1';
 const CLAVE_VISTOS = 'camila_accesorios_vistos_v1';
+const CLAVE_PRESENTACION = 'camila_presentacion_tienda_v1';
+const CLAVE_COLORES = 'camila_colores_tienda_v1';
 const MAX_VISTOS = 4;
 
+const PRESENTACION_POR_DEFECTO = {
+  topbar_envio: 'Envíos a todo el Perú',
+  topbar_calidad: 'Hechos a mano',
+  topbar_whatsapp: 'Consultas por WhatsApp',
+  hero_titulo: 'Lazos Artesanales',
+  hero_subtitulo: 'Diseños únicos, coloridos y llenos de estilo para cada ocasión.',
+  catalogo_eyebrow: 'UN DETALLE PARA CADA MOMENTO',
+  catalogo_titulo: 'Catálogo de Lazos y Accesorios',
+  logo_url: 'img/logo.jpeg',
+  banner_url: 'img/banner.jpeg'
+};
+
+const COLORES_POR_DEFECTO = {
+  boton_fondo: '#fde8f2',
+  boton_texto: '#e41878',
+  boton_borde: '#f8c6de',
+  boton_hover_fondo: '#e41878',
+  boton_hover_texto: '#ffffff',
+  boton_hover_border: '#e41878',
+  borde_disponible: '#16a34a',
+  borde_pedido: '#eab308',
+  borde_agotado: '#dc2626'
+};
+
+const MAPA_COLORES_NOMBRE_A_HEX = {
+  rojo: '#dc2626',
+  dorado: '#eab308',
+  oro: '#eab308',
+  plateado: '#94a3b8',
+  plata: '#94a3b8',
+  rosado: '#f9a8d4',
+  rosa: '#f9a8d4',
+  'rosa bajito': '#fde8f2',
+  fucsia: '#e41878',
+  magenta: '#db2777',
+  celeste: '#38bdf8',
+  azul: '#2563eb',
+  blanco: '#ffffff',
+  negro: '#1f1b24',
+  verde: '#16a34a',
+  morado: '#9333ea',
+  lila: '#c084fc',
+  amarillo: '#eab308',
+  coral: '#fb7185',
+  beige: '#e7dcc8'
+};
+
 const PALETA_COLORES = [
-  'Rojo',
-  'Dorado',
-  'Plateado',
-  'Rosado',
-  'Fucsia',
-  'Celeste',
-  'Azul',
-  'Blanco',
-  'Negro',
-  'Verde',
-  'Morado',
-  'Lila',
-  'Amarillo',
-  'Coral',
-  'Beige'
+  'Rojo', 'Dorado', 'Plateado', 'Rosado', 'Fucsia',
+  'Celeste', 'Azul', 'Blanco', 'Negro', 'Verde',
+  'Morado', 'Lila', 'Amarillo', 'Coral', 'Beige'
 ];
 
 const state = {
@@ -37,6 +74,8 @@ const state = {
   soloFavoritos: false,
   favoritosIds: [],
   vistosIds: [],
+  presentacion: { ...PRESENTACION_POR_DEFECTO },
+  colores: { ...COLORES_POR_DEFECTO },
   moneda: 'S/',
   whatsapp: '51900000000',
   mensajeBaseWa: 'Hola, deseo consultar sobre sus accesorios.',
@@ -79,6 +118,151 @@ let btnFavoritoModal = null;
 let btnFiltroFavoritos = null;
 let seccionVistosRecientes = null;
 
+function resolverColorCss(valorRaw, fallback) {
+  const limpio = String(valorRaw || '').trim();
+  if (!limpio) return fallback;
+  if (/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(limpio)) {
+    return limpio;
+  }
+  if (/^[0-9a-f]{6}$/i.test(limpio)) {
+    return `#${limpio}`;
+  }
+  const clave = limpio
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  return MAPA_COLORES_NOMBRE_A_HEX[clave] || limpio;
+}
+
+function leerColoresLocal() {
+  try {
+    const raw = localStorage.getItem(CLAVE_COLORES);
+    if (!raw) return { ...COLORES_POR_DEFECTO };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...COLORES_POR_DEFECTO };
+    return {
+      ...COLORES_POR_DEFECTO,
+      ...Object.fromEntries(
+        Object.entries(parsed).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+      )
+    };
+  } catch (_) {
+    return { ...COLORES_POR_DEFECTO };
+  }
+}
+
+function fusionarColoresDesdeBD(data = {}, actual = state.colores) {
+  const pick = (...claves) => {
+    for (const k of claves) {
+      if (data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '') {
+        return String(data[k]).trim();
+      }
+    }
+    return null;
+  };
+
+  const botonFondo = pick('boton_fondo', 'btn_fondo', 'color_boton_fondo') ?? actual.boton_fondo;
+  const botonTexto = pick('boton_texto', 'btn_texto', 'color_boton_texto') ?? actual.boton_texto;
+  const botonBorde =
+    pick('boton_borde', 'btn_borde', 'color_boton_borde', 'borde_boton') ??
+    botonTexto ??
+    actual.boton_borde;
+  const botonHoverFondo =
+    pick('boton_hover_fondo', 'btn_hover_fondo', 'color_boton_hover_fondo') ?? actual.boton_hover_fondo;
+  const botonHoverTexto =
+    pick('boton_hover_texto', 'btn_hover_texto', 'color_boton_hover_texto') ?? actual.boton_hover_texto;
+  const botonHoverBorder =
+    pick('boton_hover_border', 'boton_hover_borde', 'btn_hover_borde') ??
+    botonHoverFondo ??
+    actual.boton_hover_border;
+
+  return {
+    ...COLORES_POR_DEFECTO,
+    ...actual,
+    boton_fondo: botonFondo,
+    boton_texto: botonTexto,
+    boton_borde: botonBorde,
+    boton_hover_fondo: botonHoverFondo,
+    boton_hover_texto: botonHoverTexto,
+    boton_hover_border: botonHoverBorder,
+    borde_disponible: pick('borde_disponible', 'color_borde_disponible') ?? actual.borde_disponible,
+    borde_pedido: pick('borde_a_pedido', 'borde_pedido', 'color_borde_pedido') ?? actual.borde_pedido,
+    borde_agotado: pick('borde_agotado', 'color_borde_agotado') ?? actual.borde_agotado
+  };
+}
+
+function aplicarColoresEnTienda(colores = state.colores) {
+  const datos = { ...COLORES_POR_DEFECTO, ...(colores || {}) };
+  state.colores = datos;
+
+  const btnFondo = resolverColorCss(datos.boton_fondo, COLORES_POR_DEFECTO.boton_fondo);
+  const btnTexto = resolverColorCss(datos.boton_texto, COLORES_POR_DEFECTO.boton_texto);
+  const btnBorde = resolverColorCss(datos.boton_borde, btnTexto);
+  const btnHoverFondo = resolverColorCss(datos.boton_hover_fondo, COLORES_POR_DEFECTO.boton_hover_fondo);
+  const btnHoverTexto = resolverColorCss(datos.boton_hover_texto, COLORES_POR_DEFECTO.boton_hover_texto);
+  const btnHoverBorde = resolverColorCss(datos.boton_hover_border, btnHoverFondo);
+  const bordeDisp = resolverColorCss(datos.borde_disponible, COLORES_POR_DEFECTO.borde_disponible);
+  const bordePed = resolverColorCss(datos.borde_pedido, COLORES_POR_DEFECTO.borde_pedido);
+  const bordeAgot = resolverColorCss(datos.borde_agotado, COLORES_POR_DEFECTO.borde_agotado);
+
+  let styleTag = document.getElementById('camila-colores-dinamicos');
+  if (!styleTag) {
+    styleTag = document.createElement('style');
+    styleTag.id = 'camila-colores-dinamicos';
+    document.head.appendChild(styleTag);
+  }
+
+  styleTag.textContent = `
+    .product-card__quick-add,
+    .product-card__link,
+    .btn-clear-filters,
+    .btn-filtro-favoritos,
+    .btn-consultar-modelo,
+    .btn-favorito-modal,
+    .btn-enviar-whatsapp,
+    .modal-detalle__add,
+    #detalle-agregar-bolsa,
+    #btn-abrir-bolsa,
+    .btn-bag,
+    .bolsa-item__controls button {
+      background-color: ${btnFondo} !important;
+      color: ${btnTexto} !important;
+      border-width: 1.5px !important;
+      border-style: solid !important;
+      border-color: ${btnBorde} !important;
+    }
+    .product-card__quick-add:hover,
+    .product-card__link:hover,
+    .btn-clear-filters:hover,
+    .btn-filtro-favoritos:hover,
+    .btn-filtro-favoritos.is-active,
+    .btn-consultar-modelo:hover,
+    .btn-favorito-modal:hover,
+    .btn-favorito-modal.is-active,
+    .btn-enviar-whatsapp:hover,
+    .modal-detalle__add:hover,
+    #detalle-agregar-bolsa:hover,
+    #btn-abrir-bolsa:hover,
+    .btn-bag:hover,
+    .bolsa-item__controls button:hover {
+      background-color: ${btnHoverFondo} !important;
+      color: ${btnHoverTexto} !important;
+      border-width: 1.5px !important;
+      border-style: solid !important;
+      border-color: ${btnHoverBorde} !important;
+    }
+    .product-card[data-estado="disponible"] {
+      border-color: ${bordeDisp} !important;
+    }
+    .product-card[data-estado="a_pedido"] {
+      border-color: ${bordePed} !important;
+    }
+    .product-card[data-estado="agotado"] {
+      border-color: ${bordeAgot} !important;
+    }
+  `;
+}
+
 function obtenerInfoEstadoProducto(estadoRaw = '') {
   const limpio = String(estadoRaw || '')
     .toLowerCase()
@@ -109,6 +293,70 @@ function guardarListaLocal(clave, lista) {
   const limpia = [...new Set((Array.isArray(lista) ? lista : []).map((id) => String(id)).filter(Boolean))];
   localStorage.setItem(clave, JSON.stringify(limpia));
   return limpia;
+}
+
+function leerPresentacionLocal() {
+  try {
+    const raw = localStorage.getItem(CLAVE_PRESENTACION);
+    if (!raw) return { ...PRESENTACION_POR_DEFECTO };
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { ...PRESENTACION_POR_DEFECTO };
+    return {
+      ...PRESENTACION_POR_DEFECTO,
+      ...Object.fromEntries(
+        Object.entries(parsed).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+      )
+    };
+  } catch (_) {
+    return { ...PRESENTACION_POR_DEFECTO };
+  }
+}
+
+function aplicarPresentacionEnTienda(pres = state.presentacion) {
+  const datos = { ...PRESENTACION_POR_DEFECTO, ...(pres || {}) };
+  state.presentacion = datos;
+
+  const topEnvio = document.getElementById('topbar-envio');
+  const topCalidad = document.getElementById('topbar-calidad');
+  const topWaTexto = document.getElementById('topbar-whatsapp-text');
+  if (topEnvio && datos.topbar_envio) topEnvio.textContent = datos.topbar_envio;
+  if (topCalidad && datos.topbar_calidad) topCalidad.textContent = datos.topbar_calidad;
+  if (topWaTexto && datos.topbar_whatsapp) topWaTexto.textContent = datos.topbar_whatsapp;
+
+  const logoEl = document.getElementById('brand-logo');
+  if (logoEl && datos.logo_url) {
+    logoEl.src = datos.logo_url;
+  }
+
+  const heroImg = document.getElementById('hero-imagen');
+  if (heroImg && datos.banner_url) {
+    heroImg.src = datos.banner_url;
+  }
+
+  const heroTitle = document.getElementById('hero-titulo');
+  const heroSub = document.getElementById('hero-subtitulo');
+  if (heroTitle && datos.hero_titulo) heroTitle.textContent = datos.hero_titulo;
+  if (heroSub && datos.hero_subtitulo) heroSub.textContent = datos.hero_subtitulo;
+
+  const eyebrowEl = document.querySelector('.catalog-eyebrow');
+  if (eyebrowEl && datos.catalogo_eyebrow) {
+    eyebrowEl.textContent = datos.catalogo_eyebrow;
+  }
+
+  const catTitleEl = document.querySelector('.catalog-title');
+  if (catTitleEl && datos.catalogo_titulo) {
+    const sparkle = catTitleEl.querySelector('.catalog-sparkle');
+    catTitleEl.textContent = `${datos.catalogo_titulo}`;
+    if (sparkle) {
+      catTitleEl.appendChild(sparkle);
+    } else {
+      const sp = document.createElement('span');
+      sp.className = 'catalog-sparkle';
+      sp.setAttribute('aria-hidden', 'true');
+      sp.textContent = '✳';
+      catTitleEl.appendChild(sp);
+    }
+  }
 }
 
 function esFavorito(id) {
@@ -348,6 +596,14 @@ function formatearPrecio(monto) {
 
 function obtenerPresentacionProducto(prod) {
   return String(prod?.presentacion || '').trim();
+}
+
+function esDesdePrecio(prod) {
+  return Boolean(prod?.es_desde || prod?.mostrar_desde);
+}
+
+function esNovedad(prod) {
+  return Boolean(prod?.novedad || prod?.es_novedad || prod?.destacado);
 }
 
 function formatearPrecioTarjeta(prod) {
@@ -593,23 +849,82 @@ function configurarEnlaceRedSocial(elementoId, url) {
   }
 }
 
+function fusionarPresentacionDesdeBD(data = {}, actual = state.presentacion) {
+  const pick = (...claves) => {
+    for (const k of claves) {
+      if (data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '') {
+        return String(data[k]).trim();
+      }
+    }
+    return null;
+  };
+
+  return {
+    ...PRESENTACION_POR_DEFECTO,
+    ...actual,
+    topbar_envio: pick('topbar_envio', 'barra_envio', 'envio_texto', 'texto_envio') ?? actual.topbar_envio,
+    topbar_calidad: pick('topbar_calidad', 'barra_calidad', 'calidad_texto', 'texto_calidad') ?? actual.topbar_calidad,
+    topbar_whatsapp: pick('topbar_whatsapp', 'barra_whatsapp', 'whatsapp_texto', 'texto_whatsapp') ?? actual.topbar_whatsapp,
+    hero_titulo: pick('hero_titulo', 'titulo_hero') ?? actual.hero_titulo,
+    hero_subtitulo: pick('hero_subtitulo', 'subtitulo_hero') ?? actual.hero_subtitulo,
+    catalogo_eyebrow: pick('catalogo_eyebrow', 'antetitulo_catalogo', 'eyebrow_catalogo') ?? actual.catalogo_eyebrow,
+    catalogo_titulo: pick('catalogo_titulo', 'titulo_catalogo') ?? actual.catalogo_titulo,
+    logo_url: pick('logo_url', 'imagen_logo', 'ruta_logo') ?? actual.logo_url,
+    banner_url: pick('banner_url', 'hero_imagen', 'imagen_banner', 'ruta_banner') ?? actual.banner_url
+  };
+}
+
+function seleccionarFilaColoresActiva(filasColores) {
+  if (!Array.isArray(filasColores) || !filasColores.length) return null;
+  const temaUi = filasColores.find((f) => f && f.es_tema_ui === true && f.activo !== false);
+  if (temaUi) return temaUi;
+  const activa = filasColores.find((f) => f && f.activo !== false);
+  return activa || filasColores[0];
+}
+
 async function cargarConfiguracion() {
+  aplicarPresentacionEnTienda(leerPresentacionLocal());
+  aplicarColoresEnTienda(leerColoresLocal());
   aplicarEnlacesContacto();
 
-  const rutaImagenLocal = 'img/banner.jpeg';
-  const heroImg = document.getElementById('hero-imagen');
-  if (heroImg) {
-    heroImg.src = rutaImagenLocal;
-  }
-
   try {
-    const [{ data: sitio }, { data: cfg }] = await Promise.all([
+    const [
+      { data: sitio },
+      { data: cfg },
+      { data: presFilas },
+      { data: colFilas }
+    ] = await Promise.all([
       supabase.from('configuracion_sitio').select('*').limit(1).maybeSingle(),
-      supabase.from('configuracion').select('*').limit(1).maybeSingle()
+      supabase.from('configuracion').select('*').limit(1).maybeSingle(),
+      supabase.from('presentacion').select('*').order('id', { ascending: false }).limit(5),
+      supabase.from('colores').select('*').order('creado_en', { ascending: false }).limit(25)
     ]);
 
-    const data = { ...(cfg || {}), ...(sitio || {}) };
-    if (!data || !Object.keys(data).length) return;
+    const presFila = Array.isArray(presFilas) && presFilas.length ? presFilas[0] : {};
+    const colFila = seleccionarFilaColoresActiva(colFilas) || {};
+
+    const data = {
+      ...(cfg || {}),
+      ...(sitio || {}),
+      ...(presFila || {})
+    };
+
+    if (data && Object.keys(data).length) {
+      const presFusionada = fusionarPresentacionDesdeBD(data, state.presentacion);
+      aplicarPresentacionEnTienda(presFusionada);
+      try {
+        localStorage.setItem(CLAVE_PRESENTACION, JSON.stringify(presFusionada));
+      } catch (_) {}
+    }
+
+    const fuenteColores = { ...data, ...colFila };
+    if (fuenteColores && Object.keys(fuenteColores).length) {
+      const coloresFusionados = fusionarColoresDesdeBD(fuenteColores, state.colores);
+      aplicarColoresEnTienda(coloresFusionados);
+      try {
+        localStorage.setItem(CLAVE_COLORES, JSON.stringify(coloresFusionados));
+      } catch (_) {}
+    }
 
     const moneda = String(data.moneda_simbolo || data.moneda || '').trim();
     if (moneda) {
@@ -646,33 +961,12 @@ async function cargarConfiguracion() {
       if (taglineEl) taglineEl.textContent = data.lema;
     }
 
-    if (data.hero_titulo) {
-      const heroTitle = document.getElementById('hero-titulo');
-      if (heroTitle) heroTitle.textContent = data.hero_titulo;
-    }
-    if (data.hero_subtitulo) {
-      const heroSub = document.getElementById('hero-subtitulo');
-      if (heroSub) heroSub.textContent = data.hero_subtitulo;
-    }
-
-    if (heroImg) {
-      heroImg.src = rutaImagenLocal;
-    }
-
     configurarEnlaceRedSocial('footer-instagram', data.url_instagram || data.instagram);
     configurarEnlaceRedSocial('footer-facebook', data.url_facebook || data.facebook);
     configurarEnlaceRedSocial('footer-tiktok', data.url_tiktok || data.tiktok);
   } catch (_) {
     aplicarEnlacesContacto();
   }
-}
-
-function esDesdePrecio(prod) {
-  return Boolean(prod.es_desde || prod.mostrar_desde);
-}
-
-function esNovedad(prod) {
-  return Boolean(prod.novedad || prod.es_novedad || prod.destacado);
 }
 
 function capitalizarTexto(texto = '') {
@@ -757,8 +1051,8 @@ async function cargarDatos() {
 
   if (errProds) {
     console.error('Error cargando productos:', errProds);
-    els.grid.innerHTML = `<p class="empty-state">Error al cargar productos: ${errProds.message}</p>`;
-    els.contadorResultados.textContent = '0 productos encontrados';
+    if (els.grid) els.grid.innerHTML = `<p class="empty-state">Error al cargar productos: ${errProds.message}</p>`;
+    if (els.contadorResultados) els.contadorResultados.textContent = '0 productos encontrados';
     return;
   }
 
@@ -786,6 +1080,8 @@ function renderCategorias() {
     els.countTodas.textContent = String(state.productos.length);
   }
 
+  if (!els.listaCategorias) return;
+
   const itemsHtml = state.categorias.map((cat) => {
     const cantidad = state.productos.filter((p) => perteneceACategoria(p, cat)).length;
     const activa = String(state.categoriaActiva) === String(cat.id) ? 'is-active' : '';
@@ -802,7 +1098,7 @@ function renderCategorias() {
   const btnTodas = els.listaCategorias.querySelector('[data-categoria="todas"]')?.closest('li');
   els.listaCategorias.innerHTML = '';
   if (btnTodas) {
-    btnTodas.querySelector('.category-btn').classList.toggle('is-active', state.categoriaActiva === 'todas');
+    btnTodas.querySelector('.category-btn')?.classList.toggle('is-active', state.categoriaActiva === 'todas');
     els.listaCategorias.appendChild(btnTodas);
   }
   els.listaCategorias.insertAdjacentHTML('beforeend', itemsHtml);
@@ -915,6 +1211,8 @@ function filtrarYOrdenar() {
 }
 
 function renderCatalogo() {
+  if (!els.grid) return;
+
   const filtrados = filtrarYOrdenar();
   actualizarEstadoBotonesFiltro();
 
@@ -949,7 +1247,7 @@ function renderCatalogo() {
     const estadoInfo = obtenerInfoEstadoProducto(prod.estado);
 
     return `
-      <article class="product-card" data-id="${prod.id}">
+      <article class="product-card" data-id="${prod.id}" data-estado="${estadoInfo.valor}">
         <div class="product-card__media">
           <span class="badge-estado ${estadoInfo.clase}">${estadoInfo.etiqueta}</span>
           ${esNovedad(prod) ? `<span class="badge-novedad">Novedad</span>` : ''}
@@ -1006,14 +1304,16 @@ function renderCatalogo() {
 function abrirDetalle(prod) {
   inicializarControlesFavoritosYRecientes();
   state.productoSeleccionado = prod;
-  els.detalleImg.src = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
-  els.detalleImg.alt = prod.nombre;
-  els.detalleCat.textContent = obtenerNombreCategoria(prod);
-  els.detalleTitulo.textContent = prod.nombre;
-  els.detallePrecio.textContent = formatearPrecioConPresentacion(prod);
-  els.detalleDesc.textContent = prod.descripcion || 'Accesorio artesanal hecho con dedicación.';
+  if (els.detalleImg) {
+    els.detalleImg.src = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
+    els.detalleImg.alt = prod.nombre;
+  }
+  if (els.detalleCat) els.detalleCat.textContent = obtenerNombreCategoria(prod);
+  if (els.detalleTitulo) els.detalleTitulo.textContent = prod.nombre;
+  if (els.detallePrecio) els.detallePrecio.textContent = formatearPrecioConPresentacion(prod);
+  if (els.detalleDesc) els.detalleDesc.textContent = prod.descripcion || 'Accesorio artesanal hecho con dedicación.';
   actualizarControlesFavoritosUI();
-  els.modalDetalle.hidden = false;
+  if (els.modalDetalle) els.modalDetalle.hidden = false;
   registrarProductoVisto(prod);
 }
 
@@ -1056,7 +1356,7 @@ function mostrarCatalogoCompleto({ scroll = true } = {}) {
 }
 
 els.cerrarDetalle?.addEventListener('click', () => {
-  els.modalDetalle.hidden = true;
+  if (els.modalDetalle) els.modalDetalle.hidden = true;
 });
 
 els.modalDetalle?.addEventListener('click', (e) => {
@@ -1066,7 +1366,7 @@ els.modalDetalle?.addEventListener('click', (e) => {
 els.detalleAgregar?.addEventListener('click', () => {
   if (!state.productoSeleccionado) return;
   agregarProductoRapido(state.productoSeleccionado, 1);
-  els.modalDetalle.hidden = true;
+  if (els.modalDetalle) els.modalDetalle.hidden = true;
   if (els.drawerBolsa) els.drawerBolsa.hidden = false;
 });
 
@@ -1192,8 +1492,6 @@ els.btnLimpiar?.addEventListener('click', () => {
   actualizarEstadoMenu('catalogo');
 });
 
-cargarDatos();
-
 function inicializarLupaDetalle(nivelZoom = 2.4) {
   const img = els.detalleImg;
   if (!img) return;
@@ -1298,8 +1596,6 @@ function inicializarLupaDetalle(nivelZoom = 2.4) {
   });
 }
 
-inicializarLupaDetalle(2.4);
-
 function inicializarVisorImagenAmpliada() {
   const img = els.detalleImg;
   if (!img) return;
@@ -1360,4 +1656,6 @@ function inicializarVisorImagenAmpliada() {
   });
 }
 
+cargarDatos();
+inicializarLupaDetalle(2.4);
 inicializarVisorImagenAmpliada();
