@@ -1361,7 +1361,22 @@ function sincronizarSelectColorConValor(selectEl, valorTexto) {
   selectEl.value = coincide ? coincide.value : '';
 }
 
+function reordenarControlesColorTienda() {
+  CAMPOS_COLOR_TIENDA.forEach(({ inputId, selectId, swatchId }) => {
+    const inputEl = document.getElementById(inputId);
+    const selectEl = document.getElementById(selectId);
+    const swatchEl = document.getElementById(swatchId);
+    const contenedor = inputEl?.closest('.color-picker-control');
+    if (!contenedor || !selectEl || !swatchEl || !inputEl) return;
+
+    contenedor.appendChild(selectEl);
+    contenedor.appendChild(swatchEl);
+    contenedor.appendChild(inputEl);
+  });
+}
+
 function rellenarFormularioColoresTienda(datos = COLORES_POR_DEFECTO) {
+  reordenarControlesColorTienda();
   CAMPOS_COLOR_TIENDA.forEach(({ inputId, selectId, swatchId, key }) => {
     const val = datos[key] ?? COLORES_POR_DEFECTO[key];
     const inputEl = document.getElementById(inputId);
@@ -1397,7 +1412,7 @@ function poblarSelectsColoresDesdeBD() {
       : nombre;
 
     if (!valorOpcion && !nombre) return;
-    const etiqueta = nombre && codigoRaw ? `${nombre} (${valorOpcion})` : (nombre || valorOpcion);
+    const etiqueta = nombre || valorOpcion;
     opcionesHtml.push(
       `<option value="${escapeHtml(valorOpcion)}" data-nombre="${escapeHtml(nombre)}">${escapeHtml(etiqueta)}</option>`
     );
@@ -1410,6 +1425,8 @@ function poblarSelectsColoresDesdeBD() {
     selectEl.innerHTML = opcionesHtml.join('');
     sincronizarSelectColorConValor(selectEl, inputEl?.value || '');
   });
+
+  reordenarControlesColorTienda();
 }
 
 async function cargarColoresDesdeBD() {
@@ -1485,6 +1502,8 @@ async function sincronizarColoresEnTablaColoresBD(nuevosColores) {
 }
 
 function registrarEventosColoresTienda() {
+  reordenarControlesColorTienda();
+
   CAMPOS_COLOR_TIENDA.forEach(({ inputId, selectId, swatchId, key }) => {
     const inputEl = document.getElementById(inputId);
     const selectEl = document.getElementById(selectId);

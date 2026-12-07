@@ -297,95 +297,128 @@ section.tab-panel:not([hidden]) > div:not(.admin-config-stack):has(> form) {
 
 .admin-config-split {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: 420px minmax(0, 1fr);
   gap: 28px;
   align-items: start;
 }
 
-.admin-config-aside {
-  background: linear-gradient(180deg, #ffffff 0%, #fff9fc 100%);
-  border: 1px solid var(--border-light);
-  border-left: 4px solid var(--primary);
-  border-radius: var(--radius-card);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-card);
-}
-
 .admin-config-aside h2 {
-  font-size: 1.06rem;
   margin-bottom: 8px;
-  color: #1f1b24;
 }
 
 .admin-config-help {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   line-height: 1.55;
   margin-bottom: 0;
 }
 
-/* SELECTOR DE COLORES CON CÍRCULO Y LISTA DESPLEGABLE DE BD */
+/* SELECTOR DE COLORES EN GRILLA ALINEADA A LA MISMA ALTURA */
+/* 1. Desplegable al inicio -> 2. Círculo de color -> 3. Código hexadecimal */
 .color-picker-field {
   min-width: 0;
+  margin-bottom: 12px;
 }
 
 .color-picker-field--full {
   margin-bottom: 12px;
 }
 
-.color-picker-control {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+.admin-main .color-picker-control {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 28px 96px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  height: 36px;
 }
 
 .color-picker-field--full .color-picker-control {
   max-width: calc(50% - 6px);
 }
 
-.color-swatch-circle {
+.admin-main select.color-db-select {
+  grid-column: 1;
+  order: 1;
+  width: 100% !important;
+  min-width: 0;
+  height: 36px !important;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 6px 10px;
+  line-height: 1.25;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background-color: #ffffff;
+  color: var(--text-main);
+  font-size: 0.84rem;
+  font-weight: 400;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-main select.color-db-select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.admin-main .color-swatch-circle {
+  grid-column: 2;
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 28px;
   height: 28px;
   min-width: 28px;
+  box-sizing: border-box;
+  margin: 0 !important;
   border-radius: 50%;
-  border: 2px solid #e5dce2;
+  border: 1.5px solid #e2d8de;
   background-color: #ffffff;
-  box-shadow: 0 2px 6px rgba(31, 27, 36, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 4px rgba(31, 27, 36, 0.08);
   transition: background-color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+  flex-shrink: 0;
 }
 
 .color-swatch-circle--lg {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
 }
 
 .color-swatch-circle--sm {
   width: 22px;
   height: 22px;
   min-width: 22px;
-  display: inline-block;
+  display: inline-flex;
   vertical-align: middle;
 }
 
 .admin-main input[type="text"].color-hex-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-bottom: 0;
+  grid-column: 3;
+  order: 3;
+  width: 96px !important;
+  min-width: 88px;
+  height: 36px !important;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 6px 8px;
+  line-height: 1.25;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background-color: #ffffff;
+  color: var(--text-main);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
+  text-align: center;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.admin-main select.color-db-select {
-  flex: 0 0 138px;
-  width: 138px;
-  margin-bottom: 0;
-  padding: 8px 10px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #2d2933;
-  background-color: #fffafd;
+.admin-main input[type="text"].color-hex-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
 .admin-form-column,
@@ -969,6 +1002,48 @@ section.tab-panel > div:not(.admin-config-stack) > div {
   margin-bottom: 0;
 }
 
+/* Botones Editar y Eliminar uno al lado del otro en Categorías, Presentaciones y Colores */
+#sec-categorias table td:last-child,
+#tbody-presentaciones-catalogo tr td:last-child,
+#tbody-colores-catalogo tr td:last-child {
+  white-space: nowrap;
+}
+
+#sec-categorias table td:last-child button,
+#sec-categorias table td:last-child .btn-sm,
+#sec-categorias table td:last-child .btn-danger,
+#tbody-presentaciones-catalogo tr td:last-child button,
+#tbody-presentaciones-catalogo tr td:last-child .btn-sm,
+#tbody-presentaciones-catalogo tr td:last-child .btn-danger,
+#tbody-colores-catalogo tr td:last-child button,
+#tbody-colores-catalogo tr td:last-child .btn-sm,
+#tbody-colores-catalogo tr td:last-child .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 62px;
+  max-width: none;
+  height: 28px;
+  padding: 0 10px;
+  line-height: 1;
+  margin-right: 6px;
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+
+#sec-categorias table td:last-child button:last-child,
+#sec-categorias table td:last-child .btn-sm:last-child,
+#sec-categorias table td:last-child .btn-danger:last-child,
+#tbody-presentaciones-catalogo tr td:last-child button:last-child,
+#tbody-presentaciones-catalogo tr td:last-child .btn-sm:last-child,
+#tbody-presentaciones-catalogo tr td:last-child .btn-danger:last-child,
+#tbody-colores-catalogo tr td:last-child button:last-child,
+#tbody-colores-catalogo tr td:last-child .btn-sm:last-child,
+#tbody-colores-catalogo tr td:last-child .btn-danger:last-child {
+  margin-right: 0;
+}
+
 .admin-main td button:not(.inline-pill-btn):not(.cot-btn-pdf):hover:not(:disabled),
 .admin-main td .btn-sm:not(.inline-pill-btn):not(.cot-btn-pdf):hover:not(:disabled),
 .admin-main td .btn-danger:not(.inline-pill-btn):not(.cot-btn-pdf):hover:not(:disabled) {
@@ -1197,6 +1272,15 @@ section.tab-panel > div:not(.admin-config-stack) > div {
 
   .color-picker-field--full .color-picker-control {
     max-width: 100%;
+  }
+
+  .admin-main .color-picker-control {
+    grid-template-columns: minmax(0, 1fr) 28px 88px !important;
+  }
+
+  .admin-main input[type="text"].color-hex-input {
+    width: 88px !important;
+    min-width: 80px;
   }
 
   .admin-grid,
