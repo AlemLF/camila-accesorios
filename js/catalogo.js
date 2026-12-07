@@ -34,25 +34,43 @@ const COLORES_POR_DEFECTO = {
 
 const MAPA_COLORES_NOMBRE_A_HEX = {
   rojo: '#dc2626',
-  dorado: '#eab308',
+  dorado: '#d4af37',
   oro: '#eab308',
   plateado: '#94a3b8',
-  plata: '#94a3b8',
-  rosado: '#f9a8d4',
-  rosa: '#f9a8d4',
+  plata: '#c0c0c0',
+  rosado: '#f472b6',
+  rosa: '#f472b6',
+  'rosa fucsia': '#e41878',
   'rosa bajito': '#fde8f2',
+  'rosa pastel': '#fbcfe8',
+  'rosa borde': '#f8c6de',
   fucsia: '#e41878',
   magenta: '#db2777',
   celeste: '#38bdf8',
   azul: '#2563eb',
+  'azul marino': '#1e3a8a',
   blanco: '#ffffff',
   negro: '#1f1b24',
   verde: '#16a34a',
+  'verde menta': '#34d399',
+  'verde limon': '#84cc16',
   morado: '#9333ea',
   lila: '#c084fc',
+  violeta: '#8b5cf6',
   amarillo: '#eab308',
+  naranja: '#f97316',
   coral: '#fb7185',
-  beige: '#e7dcc8'
+  beige: '#e7dcc8',
+  marron: '#78350f',
+  cafe: '#78350f',
+  vino: '#881337',
+  burdeos: '#881337',
+  guinda: '#9f1239',
+  turquesa: '#14b8a6',
+  salmon: '#fa8072',
+  durazno: '#fdba74',
+  crema: '#fef3c7',
+  gris: '#6b7280'
 };
 
 const PALETA_COLORES = [
@@ -64,6 +82,7 @@ const PALETA_COLORES = [
 const state = {
   productos: [],
   categorias: [],
+  coloresCatalogo: [],
   categoriaActiva: 'todas',
   precioMin: 0,
   precioMax: 100,
@@ -79,7 +98,9 @@ const state = {
   moneda: 'S/',
   whatsapp: '51900000000',
   mensajeBaseWa: 'Hola, deseo consultar sobre sus accesorios.',
-  productoSeleccionado: null
+  productoSeleccionado: null,
+  presentacionSeleccionadaIdx: 0,
+  colorSeleccionado: ''
 };
 
 const els = {
@@ -100,6 +121,10 @@ const els = {
   detalleCat: document.getElementById('detalle-categoria'),
   detalleTitulo: document.getElementById('detalle-titulo'),
   detallePrecio: document.getElementById('detalle-precio'),
+  detalleBloquePresentaciones: document.getElementById('detalle-bloque-presentaciones'),
+  detalleListaPresentaciones: document.getElementById('detalle-lista-presentaciones'),
+  detalleBloqueColores: document.getElementById('detalle-bloque-colores'),
+  detalleListaColores: document.getElementById('detalle-lista-colores'),
   detalleDesc: document.getElementById('detalle-descripcion'),
   detalleAgregar: document.getElementById('detalle-agregar-bolsa'),
   btnAbrirBolsa: document.getElementById('btn-abrir-bolsa'),
@@ -118,6 +143,105 @@ let btnFavoritoModal = null;
 let btnFiltroFavoritos = null;
 let seccionVistosRecientes = null;
 
+function asegurarEstilosSelectoresDetalle() {
+  if (document.getElementById('camila-detalle-selectores-css')) return;
+  const style = document.createElement('style');
+  style.id = 'camila-detalle-selectores-css';
+  style.textContent = `
+    .detalle-selector-bloque {
+      margin: 12px 0;
+      width: 100%;
+    }
+    .detalle-presentaciones-lista {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .detalle-pres-opcion {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 10px !important;
+      width: 100% !important;
+      padding: 8px 12px !important;
+      border-radius: 10px !important;
+      border: 1px solid #f2d5e4 !important;
+      background: #fff9fc !important;
+      cursor: pointer !important;
+      user-select: none !important;
+      transition: background-color 0.15s ease, border-color 0.15s ease !important;
+    }
+    .detalle-pres-opcion.is-selected {
+      background: #fde8f2 !important;
+      border-color: #e41878 !important;
+    }
+    .detalle-pres-opcion input[type="radio"] {
+      position: absolute !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+    .detalle-pres-check {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 20px !important;
+      height: 20px !important;
+      min-width: 20px !important;
+      border-radius: 999px !important;
+      border: 1.5px solid #d9a7bf !important;
+      background: #ffffff !important;
+      color: transparent !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      line-height: 1 !important;
+    }
+    .detalle-pres-opcion.is-selected .detalle-pres-check {
+      background: #e41878 !important;
+      border-color: #e41878 !important;
+      color: #ffffff !important;
+    }
+    .detalle-pres-texto {
+      display: inline-flex !important;
+      flex-wrap: wrap !important;
+      align-items: baseline !important;
+      gap: 5px !important;
+      font-size: 0.95rem !important;
+      line-height: 1.3 !important;
+      color: #3a2730 !important;
+    }
+    .detalle-pres-texto strong {
+      font-weight: 700 !important;
+      color: #7a1252 !important;
+    }
+    .detalle-colores-circulos {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 10px !important;
+      margin-top: 6px !important;
+    }
+    .detalle-color-circulo {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 999px !important;
+      border: 2px solid rgba(0, 0, 0, 0.18) !important;
+      padding: 0 !important;
+      cursor: pointer !important;
+      box-shadow: 0 0 0 2px #ffffff inset !important;
+      transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+    }
+    .detalle-color-circulo.is-selected {
+      transform: scale(1.12) !important;
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #e41878 !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 function resolverColorCss(valorRaw, fallback) {
   const limpio = String(valorRaw || '').trim();
   if (!limpio) return fallback;
@@ -132,6 +256,244 @@ function resolverColorCss(valorRaw, fallback) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
   return MAPA_COLORES_NOMBRE_A_HEX[clave] || limpio;
+}
+
+function normalizarClaveColor(texto = '') {
+  return String(texto || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function obtenerHexParaNombre(nombreColor = '') {
+  const clave = normalizarClaveColor(nombreColor);
+  if (!clave) return '';
+
+  const deTabla = state.coloresCatalogo.find(
+    (c) => normalizarClaveColor(c.nombre || '') === clave
+  );
+  if (deTabla?.hex) {
+    const hexTabla = resolverColorCss(deTabla.hex, '');
+    if (hexTabla) return hexTabla;
+  }
+
+  if (MAPA_COLORES_NOMBRE_A_HEX[clave]) {
+    return MAPA_COLORES_NOMBRE_A_HEX[clave];
+  }
+
+  const hexDirecto = resolverColorCss(nombreColor, '');
+  return hexDirecto || '#e41878';
+}
+
+function obtenerPresentacionesProducto(prod) {
+  const rawList = Array.isArray(prod?.presentaciones)
+    ? prod.presentaciones
+    : (typeof prod?.presentaciones === 'string'
+        ? (() => {
+            try { return JSON.parse(prod.presentaciones); } catch { return []; }
+          })()
+        : []);
+
+  const normalizadas = [];
+  if (Array.isArray(rawList)) {
+    rawList.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      const pres = capitalizarTexto(item.presentacion || item.nombre || '') || 'Unidad';
+      const precioNum = Number(item.precio);
+      if (!Number.isNaN(precioNum) && precioNum >= 0) {
+        normalizadas.push({
+          presentacion: pres,
+          precio: precioNum
+        });
+      }
+    });
+  }
+
+  if (normalizadas.length > 0) {
+    return normalizadas;
+  }
+
+  const presUnica = capitalizarTexto(prod?.presentacion || '') || 'Unidad';
+  const precioUnico = Number(prod?.precio ?? 0) || 0;
+  return [{
+    presentacion: presUnica,
+    precio: Number.isNaN(precioUnico) ? 0 : precioUnico
+  }];
+}
+
+function obtenerOpcionesColorProducto(prod) {
+  const rawList = Array.isArray(prod?.colores_producto)
+    ? prod.colores_producto
+    : (typeof prod?.colores_producto === 'string'
+        ? (() => {
+            try { return JSON.parse(prod.colores_producto); } catch { return []; }
+          })()
+        : []);
+
+  const acumulados = [];
+  const agregarColor = (nombreRaw, hexRaw = '') => {
+    const nombreFmt = capitalizarTexto(nombreRaw || '');
+    if (!nombreFmt) return;
+    const clave = normalizarClaveColor(nombreFmt);
+    if (acumulados.some((c) => normalizarClaveColor(c.nombre) === clave)) return;
+
+    const hexResuelto =
+      (hexRaw && resolverColorCss(hexRaw, '')) ||
+      obtenerHexParaNombre(nombreFmt) ||
+      '#e41878';
+
+    acumulados.push({
+      nombre: nombreFmt,
+      hex: hexResuelto
+    });
+  };
+
+  if (Array.isArray(rawList)) {
+    rawList.forEach((item) => {
+      if (typeof item === 'string') {
+        item.split(',').forEach((p) => agregarColor(p));
+      } else if (item && typeof item === 'object') {
+        agregarColor(item.nombre || item.color || '', item.hex || '');
+      }
+    });
+  }
+
+  if (typeof prod?.color === 'string' && prod.color.trim()) {
+    prod.color.split(',').forEach((p) => agregarColor(p));
+  }
+
+  return acumulados;
+}
+
+function obtenerSeleccionActualDetalle() {
+  const prod = state.productoSeleccionado;
+  if (!prod) {
+    return {
+      presentacion: '',
+      precio: 0,
+      color: ''
+    };
+  }
+
+  const presentaciones = obtenerPresentacionesProducto(prod);
+  const idx = Math.min(
+    Math.max(0, Number(state.presentacionSeleccionadaIdx) || 0),
+    Math.max(0, presentaciones.length - 1)
+  );
+  const presItem = presentaciones[idx] || {
+    presentacion: obtenerPresentacionProducto(prod) || 'Unidad',
+    precio: Number(prod.precio) || 0
+  };
+
+  const colores = obtenerOpcionesColorProducto(prod);
+  const colorValido =
+    colores.find((c) => normalizarClaveColor(c.nombre) === normalizarClaveColor(state.colorSeleccionado))?.nombre ||
+    colores[0]?.nombre ||
+    '';
+
+  return {
+    presentacion: presItem.presentacion,
+    precio: Number(presItem.precio) || 0,
+    color: colorValido
+  };
+}
+
+function sincronizarPrecioEnDetalle() {
+  if (!state.productoSeleccionado || !els.detallePrecio) return;
+  const sel = obtenerSeleccionActualDetalle();
+  const baseFmt = formatearPrecio(sel.precio);
+  els.detallePrecio.textContent = sel.presentacion ? `${baseFmt} x ${sel.presentacion}` : baseFmt;
+}
+
+function renderSelectoresEnDetalle(prod) {
+  asegurarEstilosSelectoresDetalle();
+
+  const presentaciones = obtenerPresentacionesProducto(prod);
+  const colores = obtenerOpcionesColorProducto(prod);
+
+  state.presentacionSeleccionadaIdx = 0;
+  state.colorSeleccionado = colores[0]?.nombre || '';
+
+  if (els.detalleBloquePresentaciones && els.detalleListaPresentaciones) {
+    if (presentaciones.length > 0) {
+      els.detalleBloquePresentaciones.hidden = false;
+      els.detalleListaPresentaciones.innerHTML = presentaciones.map((item, idx) => {
+        const checked = idx === 0;
+        return `
+          <label class="detalle-pres-opcion ${checked ? 'is-selected' : ''}" data-pres-idx="${idx}">
+            <input
+              type="radio"
+              name="detalle-presentacion-radio"
+              value="${idx}"
+              ${checked ? 'checked' : ''}
+            />
+            <span class="detalle-pres-check" aria-hidden="true">✓</span>
+            <span class="detalle-pres-texto">
+              <strong>${formatearPrecio(item.precio)}</strong>
+              <span>x ${item.presentacion}</span>
+            </span>
+          </label>
+        `;
+      }).join('');
+
+      els.detalleListaPresentaciones.querySelectorAll('.detalle-pres-opcion').forEach((labelEl) => {
+        labelEl.addEventListener('click', () => {
+          const idx = Number(labelEl.dataset.presIdx) || 0;
+          state.presentacionSeleccionadaIdx = idx;
+
+          els.detalleListaPresentaciones.querySelectorAll('.detalle-pres-opcion').forEach((op, i) => {
+            const activa = i === idx;
+            op.classList.toggle('is-selected', activa);
+            const radio = op.querySelector('input[type="radio"]');
+            if (radio) radio.checked = activa;
+          });
+
+          sincronizarPrecioEnDetalle();
+        });
+      });
+    } else {
+      els.detalleBloquePresentaciones.hidden = true;
+      els.detalleListaPresentaciones.innerHTML = '';
+    }
+  }
+
+  if (els.detalleBloqueColores && els.detalleListaColores) {
+    if (colores.length > 0) {
+      els.detalleBloqueColores.hidden = false;
+      els.detalleListaColores.innerHTML = colores.map((col, idx) => {
+        const marcada = idx === 0;
+        return `
+          <button
+            type="button"
+            class="detalle-color-circulo ${marcada ? 'is-selected' : ''}"
+            data-color-nombre="${col.nombre}"
+            style="background-color:${col.hex};"
+            aria-pressed="${marcada}"
+          ></button>
+        `;
+      }).join('');
+
+      els.detalleListaColores.querySelectorAll('.detalle-color-circulo').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const elegido = btn.dataset.colorNombre || '';
+          state.colorSeleccionado = elegido;
+
+          els.detalleListaColores.querySelectorAll('.detalle-color-circulo').forEach((b) => {
+            const esEste = b === btn;
+            b.classList.toggle('is-selected', esEste);
+            b.setAttribute('aria-pressed', String(esEste));
+          });
+        });
+      });
+    } else {
+      els.detalleBloqueColores.hidden = true;
+      els.detalleListaColores.innerHTML = '';
+    }
+  }
+
+  sincronizarPrecioEnDetalle();
 }
 
 function leerColoresLocal() {
@@ -437,7 +799,8 @@ function inicializarAccionesDetalle() {
 
     btnConsultarModelo.addEventListener('click', () => {
       if (!state.productoSeleccionado) return;
-      consultarModeloPorWhatsApp(state.productoSeleccionado);
+      const sel = obtenerSeleccionActualDetalle();
+      consultarModeloPorWhatsApp(state.productoSeleccionado, sel);
     });
 
     contenedorAccionesDetalle.appendChild(btnConsultarModelo);
@@ -623,18 +986,22 @@ function construirUrlWhatsApp(mensaje) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
 
-function consultarModeloPorWhatsApp(prod) {
+function consultarModeloPorWhatsApp(prod, seleccion = null) {
   if (!prod) return;
-  const precioTexto = formatearPrecioConPresentacion(prod);
-  const pres = obtenerPresentacionProducto(prod);
+  const pres = seleccion?.presentacion ?? obtenerPresentacionProducto(prod);
+  const precioNum = seleccion?.precio !== undefined ? Number(seleccion.precio) : (Number(prod.precio) || 0);
+  const colorSel = seleccion?.color ? String(seleccion.color).trim() : '';
+
+  const precioTexto = pres ? `${formatearPrecio(precioNum)} x ${pres}` : formatearPrecio(precioNum);
   const imgUrl = String(prod.imagen_url || prod.imagen || prod.foto || '').trim();
   const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\nFoto: ${imgUrl}` : '';
   const detallePres = pres ? `\nPresentación: ${pres}` : '';
+  const detalleColor = colorSel ? `\nColor: ${colorSel}` : '';
 
   const mensaje =
     `Hola Camila Accesorios, deseo consultar sobre este modelo:\n\n` +
     `• Modelo: ${prod.nombre}\n` +
-    `• Precio: ${precioTexto}${detallePres}${lineaFoto}\n\n` +
+    `• Precio: ${precioTexto}${detallePres}${detalleColor}${lineaFoto}\n\n` +
     `¿Me podrías confirmar colores, medidas o disponibilidad?`;
 
   window.open(construirUrlWhatsApp(mensaje), '_blank', 'noopener,noreferrer');
@@ -664,6 +1031,7 @@ function guardarBolsa(items) {
     precio: Number(item.precio) || 0,
     es_desde: Boolean(item.es_desde),
     presentacion: String(item.presentacion || '').trim(),
+    color: String(item.color || '').trim(),
     imagen: item.imagen || item.imagen_url || item.foto || '',
     moneda: String(item.moneda || state.moneda || 'S/').trim() || 'S/',
     cantidad: Math.max(1, Number(item.cantidad) || 1)
@@ -698,33 +1066,49 @@ function vaciarBolsa() {
   window.dispatchEvent(new CustomEvent('bolsa-actualizada', { detail: [] }));
 }
 
-function agregarProductoRapido(prod, cantidad = 1) {
+function agregarProductoRapido(prod, cantidad = 1, opciones = null) {
   if (!prod) return;
   const imgProducto = prod.imagen_url || prod.imagen || prod.foto || '';
-  const presentacionProd = obtenerPresentacionProducto(prod);
+  const presentacionProd = opciones?.presentacion !== undefined
+    ? String(opciones.presentacion || '').trim()
+    : obtenerPresentacionProducto(prod);
+  const precioProd = opciones?.precio !== undefined
+    ? Number(opciones.precio) || 0
+    : (Number(prod.precio) || 0);
+  const colorProd = opciones?.color !== undefined
+    ? String(opciones.color || '').trim()
+    : '';
+  const esDesdeItem = opciones?.presentacion !== undefined ? false : esDesdePrecio(prod);
+
   const lista = leerBolsa();
 
   const existente = lista.find(
     (i) =>
       String(i.id) === String(prod.id) &&
-      String(i.presentacion || '').toLowerCase() === presentacionProd.toLowerCase()
+      String(i.presentacion || '').toLowerCase() === presentacionProd.toLowerCase() &&
+      normalizarClaveColor(i.color || '') === normalizarClaveColor(colorProd)
   );
 
   if (existente) {
     existente.cantidad = (Number(existente.cantidad) || 1) + Number(cantidad || 1);
+    existente.precio = precioProd;
     if (!existente.imagen && imgProducto) {
       existente.imagen = imgProducto;
     }
     if (!existente.presentacion && presentacionProd) {
       existente.presentacion = presentacionProd;
     }
+    if (!existente.color && colorProd) {
+      existente.color = colorProd;
+    }
   } else {
     lista.push({
       id: prod.id,
       nombre: prod.nombre,
-      precio: Number(prod.precio) || 0,
-      es_desde: esDesdePrecio(prod),
+      precio: precioProd,
+      es_desde: esDesdeItem,
       presentacion: presentacionProd,
+      color: colorProd,
       imagen: imgProducto,
       moneda: state.moneda,
       cantidad: Math.max(1, Number(cantidad) || 1)
@@ -734,8 +1118,9 @@ function agregarProductoRapido(prod, cantidad = 1) {
   guardarBolsa(lista);
   renderizarBolsa();
 
-  const detallePres = presentacionProd ? ` (${presentacionProd})` : '';
-  mostrarAvisoRapido(`Agregado: ${prod.nombre}${detallePres}`);
+  const partesAviso = [presentacionProd, colorProd].filter(Boolean);
+  const detalleAviso = partesAviso.length ? ` (${partesAviso.join(' · ')})` : '';
+  mostrarAvisoRapido(`Agregado: ${prod.nombre}${detalleAviso}`);
 }
 
 function renderizarBolsa() {
@@ -764,6 +1149,7 @@ function renderizarBolsa() {
     const presTexto = item.presentacion
       ? `${formatearPrecio(precioUnit)} x ${item.presentacion}`
       : `${formatearPrecio(precioUnit)} c/u`;
+    const colorTexto = item.color ? ` · Color: ${item.color}` : '';
 
     return `
       <div class="bolsa-item">
@@ -771,7 +1157,7 @@ function renderizarBolsa() {
           ${item.imagen ? `<img src="${item.imagen}" alt="${item.nombre}" class="bolsa-item__img" />` : ''}
           <div class="bolsa-item__meta">
             <strong class="bolsa-item__nombre">${item.nombre}</strong>
-            <span class="bolsa-item__unit">${presTexto} · Cant: ${cant}</span>
+            <span class="bolsa-item__unit">${presTexto}${colorTexto} · Cant: ${cant}</span>
             <small class="bolsa-item__subtotal">${formatearPrecio(subtotalItem)}</small>
           </div>
         </div>
@@ -897,8 +1283,10 @@ async function cargarConfiguracion() {
       supabase.from('configuracion_sitio').select('*').limit(1).maybeSingle(),
       supabase.from('configuracion').select('*').limit(1).maybeSingle(),
       supabase.from('presentacion').select('*').order('id', { ascending: false }).limit(5),
-      supabase.from('colores').select('*').order('creado_en', { ascending: false }).limit(25)
+      supabase.from('colores').select('*').order('orden', { ascending: true }).order('id', { ascending: true })
     ]);
+
+    state.coloresCatalogo = Array.isArray(colFilas) ? colFilas : [];
 
     const presFila = Array.isArray(presFilas) && presFilas.length ? presFilas[0] : {};
     const colFila = seleccionarFilaColoresActiva(colFilas) || {};
@@ -978,13 +1366,7 @@ function capitalizarTexto(texto = '') {
 function obtenerColoresProducto(prod) {
   const encontrados = new Set();
 
-  if (prod.color) {
-    String(prod.color)
-      .split(/[,/|-]+/)
-      .map((c) => capitalizarTexto(c))
-      .filter(Boolean)
-      .forEach((c) => encontrados.add(c));
-  }
+  obtenerOpcionesColorProducto(prod).forEach((c) => encontrados.add(c.nombre));
 
   const texto = `${prod.nombre || ''} ${prod.descripcion || ''}`.toLowerCase();
   PALETA_COLORES.forEach((color) => {
@@ -1031,6 +1413,7 @@ function configurarRangoPrecio() {
 
 async function cargarDatos() {
   limpiarBolsaLegada();
+  asegurarEstilosSelectoresDetalle();
   inicializarControlesFavoritosYRecientes();
   await cargarConfiguracion();
 
@@ -1302,6 +1685,7 @@ function renderCatalogo() {
 }
 
 function abrirDetalle(prod) {
+  asegurarEstilosSelectoresDetalle();
   inicializarControlesFavoritosYRecientes();
   state.productoSeleccionado = prod;
   if (els.detalleImg) {
@@ -1310,8 +1694,9 @@ function abrirDetalle(prod) {
   }
   if (els.detalleCat) els.detalleCat.textContent = obtenerNombreCategoria(prod);
   if (els.detalleTitulo) els.detalleTitulo.textContent = prod.nombre;
-  if (els.detallePrecio) els.detallePrecio.textContent = formatearPrecioConPresentacion(prod);
   if (els.detalleDesc) els.detalleDesc.textContent = prod.descripcion || 'Accesorio artesanal hecho con dedicación.';
+
+  renderSelectoresEnDetalle(prod);
   actualizarControlesFavoritosUI();
   if (els.modalDetalle) els.modalDetalle.hidden = false;
   registrarProductoVisto(prod);
@@ -1365,7 +1750,8 @@ els.modalDetalle?.addEventListener('click', (e) => {
 
 els.detalleAgregar?.addEventListener('click', () => {
   if (!state.productoSeleccionado) return;
-  agregarProductoRapido(state.productoSeleccionado, 1);
+  const sel = obtenerSeleccionActualDetalle();
+  agregarProductoRapido(state.productoSeleccionado, 1, sel);
   if (els.modalDetalle) els.modalDetalle.hidden = true;
   if (els.drawerBolsa) els.drawerBolsa.hidden = false;
 });
@@ -1395,9 +1781,10 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
     const presTexto = i.presentacion
       ? ` [${prefijo}${formatearPrecio(precioUnit)} x ${i.presentacion}]`
       : ` [${prefijo}${formatearPrecio(precioUnit)} c/u]`;
+    const colorTexto = i.color ? `\n  Color: ${i.color}` : '';
     const imgUrl = String(i.imagen || i.imagen_url || i.foto || '').trim();
     const lineaFoto = /^https?:\/\//i.test(imgUrl) ? `\n  Foto: ${imgUrl}` : '';
-    return `• ${cant}x ${i.nombre}${presTexto} → ${formatearPrecio(subtotalItem)}${lineaFoto}`;
+    return `• ${cant}x ${i.nombre}${presTexto}${colorTexto} → ${formatearPrecio(subtotalItem)}${lineaFoto}`;
   });
 
   const total = items.reduce((acc, i) => acc + (Number(i.precio) || 0) * (Number(i.cantidad) || 1), 0);

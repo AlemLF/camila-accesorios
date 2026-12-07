@@ -175,18 +175,39 @@
               <!-- Lista dinámica de presentaciones adicionales del producto -->
               <div id="lista-presentaciones-producto" class="prod-pres-lista" hidden></div>
 
-              <!-- Debajo de fila 3: Color -->
+              <!-- Debajo de fila 3: Color con círculo en vivo + botón '+' al costado -->
               <div>
                 <label for="prod-color">Color</label>
-                <input
-                  type="text"
-                  id="prod-color"
-                  name="prod-color"
-                  list="lista-colores-sugeridos"
-                  placeholder="Ej. Rojo, Dorado"
-                />
+                <div class="prod-row-color-add">
+                  <div class="prod-color-input-wrap">
+                    <span
+                      id="swatch-prod-color"
+                      class="color-swatch-circle color-swatch-circle--sm"
+                      aria-hidden="true"
+                      style="background-color: #ffffff; flex-shrink: 0;"
+                    ></span>
+                    <input
+                      type="text"
+                      id="prod-color"
+                      name="prod-color"
+                      list="lista-colores-sugeridos"
+                      placeholder="Ej. Rojo, Dorado"
+                      autocomplete="off"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    id="btn-agregar-color-prod"
+                    class="btn btn-outline btn-add-pres"
+                    title="Agregar color al producto"
+                    aria-label="Agregar color al producto"
+                  >+</button>
+                </div>
                 <datalist id="lista-colores-sugeridos"></datalist>
               </div>
+
+              <!-- Lista dinámica de colores agregados (círculo + nombre debajo del campo) -->
+              <div id="lista-colores-producto" class="prod-pres-lista" hidden></div>
 
               <label>
                 <input type="checkbox" id="prod-es-desde" name="prod-es-desde" />

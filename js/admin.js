@@ -118,6 +118,7 @@ let cotizacionesCache = [];
 let coloresBDCache = [];
 let presentacionesBDCache = [];
 let presentacionesProductoDraft = [];
+let coloresProductoDraft = [];
 let presentacionCache = { ...PRESENTACION_POR_DEFECTO };
 let coloresTiendaCache = { ...COLORES_POR_DEFECTO };
 let toastAdminTimer = null;
@@ -135,6 +136,103 @@ let hexEditadoManualmente = false;
 let nombreColorEditadoManualmente = false;
 let editandoColorId = null;
 let editandoPresentacionId = null;
+
+function inyectarEstilosSelectorColorProducto() {
+  if (document.getElementById('estilos-color-producto-multi')) return;
+  const style = document.createElement('style');
+  style.id = 'estilos-color-producto-multi';
+  style.textContent = `
+    .prod-row-color-add {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .prod-color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: #fff;
+      border: 1px solid var(--border, #ebd8e3);
+      border-radius: 12px;
+      padding: 0 12px;
+      min-height: 42px;
+    }
+    .prod-color-input-wrap:focus-within {
+      border-color: var(--primary, #e41878);
+      box-shadow: 0 0 0 3px rgba(228, 24, 120, 0.12);
+    }
+    .prod-color-input-wrap input {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 9px 0 !important;
+      margin: 0 !important;
+      width: 100%;
+      background: transparent;
+    }
+    .prod-color-swatch-live {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(31, 27, 36, 0.22);
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .prod-color-swatch-live.has-color {
+      transform: scale(1.06);
+    }
+    .prod-color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft, #fde8f2);
+      border: 1px solid var(--primary-border, #f8c6de);
+      font-size: 0.84rem;
+    }
+    .prod-color-chip__circle {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(31, 27, 36, 0.25);
+      flex-shrink: 0;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function obtenerHexParaNombreColor(nombreColor = '') {
+  const limpio = String(nombreColor || '').trim();
+  if (!limpio) return '';
+
+  const colorBD = coloresBDCache.find(
+    (c) => obtenerTextoBusqueda(c.nombre || '') === obtenerTextoBusqueda(limpio)
+  );
+  if (colorBD?.hex && normalizarHexColor(colorBD.hex)) {
+    return normalizarHexColor(colorBD.hex);
+  }
+
+  return convertirColorCssAHex(limpio) || normalizarHexColor(limpio) || '';
+}
+
+function actualizarCirculoColorInputProducto() {
+  const inputColor = document.getElementById('prod-color');
+  const circulo = document.getElementById('swatch-prod-color');
+  if (!circulo) return;
+
+  const texto = (inputColor?.value || '').trim();
+  if (!texto) {
+    circulo.style.backgroundColor = '#ffffff';
+    circulo.classList.remove('has-color');
+    return;
+  }
+
+  const hex = obtenerHexParaNombreColor(texto) || resolverValorCssColor(texto, '#e41878');
+  circulo.style.backgroundColor = hex;
+  circulo.classList.add('has-color');
+}
 
 function normalizarListaPresentacionesProducto(prod) {
   const rawList = Array.isArray(prod?.presentaciones)
@@ -170,6 +268,115 @@ function normalizarListaPresentacionesProducto(prod) {
     presentacion: presUnica,
     precio: Number.isNaN(precioUnica) ? 0 : precioUnica
   }];
+}
+
+function normalizarListaColoresProducto(prod) {
+  const rawList = Array.isArray(prod?.colores_producto)
+    ? prod.colores_producto
+    : (typeof prod?.colores_producto === 'string'
+        ? (() => {
+            try { return JSON.parse(prod.colores_producto); } catch { return []; }
+          })()
+        : []);
+
+  const acumulados = [];
+  const agregarNombre = (val) => {
+    const fmt = formatearTextoCapitalizado(val || '');
+    if (!fmt) return;
+    if (!acumulados.some((c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(fmt))) {
+      acumulados.push(fmt);
+    }
+  };
+
+  if (Array.isArray(rawList)) {
+    rawList.forEach((item) => {
+      if (typeof item === 'string') {
+        item.split(',').forEach(agregarNombre);
+      } else if (item && typeof item === 'object') {
+        agregarNombre(item.nombre || item.color || '');
+      }
+    });
+  }
+
+  if (typeof prod?.color === 'string' && prod.color.trim()) {
+    prod.color.split(',').forEach(agregarNombre);
+  }
+
+  return acumulados;
+}
+
+function renderColoresProducto() {
+  const cont = document.getElementById('lista-colores-producto');
+  if (!cont) return;
+
+  if (!coloresProductoDraft.length) {
+    cont.hidden = true;
+    cont.innerHTML = '';
+    return;
+  }
+
+  cont.hidden = false;
+  cont.innerHTML = coloresProductoDraft.map((nombreColor, idx) => {
+    const hexMuestra = obtenerHexParaNombreColor(nombreColor) || '#e41878';
+
+    return `
+      <div class="prod-color-chip" title="${escapeHtml(nombreColor)}">
+        <span class="prod-color-chip__circle" style="background-color:${escapeHtml(hexMuestra)}" aria-hidden="true"></span>
+        <span class="prod-pres-chip__txt">
+          <strong>${escapeHtml(nombreColor)}</strong>
+        </span>
+        <button
+          type="button"
+          class="prod-pres-chip__del"
+          data-remove-color-prod="${idx}"
+          title="Quitar color"
+          aria-label="Quitar color"
+        >×</button>
+      </div>
+    `;
+  }).join('');
+
+  cont.querySelectorAll('[data-remove-color-prod]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.removeColorProd);
+      coloresProductoDraft.splice(idx, 1);
+      renderColoresProducto();
+      actualizarVistaPreviaProducto();
+    });
+  });
+}
+
+function agregarColorActualAlDraft() {
+  const colorInput = document.getElementById('prod-color');
+  const rawTexto = (colorInput?.value || '').trim();
+  const partes = rawTexto
+    .split(',')
+    .map((p) => formatearTextoCapitalizado(p))
+    .filter(Boolean);
+
+  if (!partes.length) {
+    mostrarToastAdmin('Escribe o selecciona un color antes de presionar +', true);
+    colorInput?.focus();
+    return;
+  }
+
+  partes.forEach((colorFmt) => {
+    const yaExiste = coloresProductoDraft.some(
+      (c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(colorFmt)
+    );
+    if (!yaExiste) {
+      coloresProductoDraft.push(colorFmt);
+    }
+  });
+
+  renderColoresProducto();
+  actualizarVistaPreviaProducto();
+
+  if (colorInput) {
+    colorInput.value = '';
+    actualizarCirculoColorInputProducto();
+    colorInput.focus();
+  }
 }
 
 function renderPresentacionesAdicionalesProducto() {
@@ -302,12 +509,18 @@ function convertirDetalleATextarea() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  inyectarEstilosSelectorColorProducto();
   convertirDetalleATextarea();
 
   const prodPrecioEl = document.getElementById('prod-precio');
   if (prodPrecioEl) prodPrecioEl.required = false;
   const prodPresEl = document.getElementById('prod-presentacion');
   if (prodPresEl) prodPresEl.required = false;
+
+  const swatchProdColor = document.getElementById('swatch-prod-color');
+  if (swatchProdColor) {
+    swatchProdColor.className = 'prod-color-swatch-live';
+  }
 
   registrarEventosPestanas();
   registrarEventosBuscador();
@@ -319,10 +532,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   registrarEventosAtributosCatalogo();
 
   document.getElementById('btn-agregar-presentacion-prod')?.addEventListener('click', agregarPresentacionActualAlDraft);
+  document.getElementById('btn-agregar-color-prod')?.addEventListener('click', agregarColorActualAlDraft);
+
+  const prodColorInput = document.getElementById('prod-color');
+  prodColorInput?.addEventListener('input', actualizarCirculoColorInputProducto);
+  prodColorInput?.addEventListener('change', actualizarCirculoColorInputProducto);
+  prodColorInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      agregarColorActualAlDraft();
+    }
+  });
 
   renderListasSugeridas();
   renderTablasAtributos();
   renderPresentacionesAdicionalesProducto();
+  renderColoresProducto();
+  actualizarCirculoColorInputProducto();
 
   renderTablaCotizaciones();
   cargarPresentacionDesdeLocalStorage();
@@ -348,6 +574,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   registrarEventosFormularios();
   await cargarTodo();
+  actualizarCirculoColorInputProducto();
   actualizarVistaPreviaProducto();
 });
 
@@ -1205,6 +1432,8 @@ async function cargarColoresDesdeBD() {
   poblarSelectsColoresDesdeBD();
   renderListasSugeridas();
   renderTablasAtributos();
+  actualizarCirculoColorInputProducto();
+  renderColoresProducto();
 }
 
 async function sincronizarColoresEnTablaColoresBD(nuevosColores) {
@@ -1560,7 +1789,14 @@ function actualizarVistaPreviaProducto() {
   const esDesde = Boolean(document.getElementById('prod-es-desde')?.checked);
   const esNovedad = Boolean(document.getElementById('prod-destacado')?.checked);
   const estadoInfo = obtenerInfoEstadoProducto(document.getElementById('prod-estado')?.value);
-  const colorVal = (document.getElementById('prod-color')?.value || '').trim();
+  const colorInputVal = formatearTextoCapitalizado(document.getElementById('prod-color')?.value || '');
+  const coloresPreview = [
+    ...coloresProductoDraft,
+    ...(colorInputVal && !coloresProductoDraft.some((c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(colorInputVal))
+      ? [colorInputVal]
+      : [])
+  ];
+  const colorVal = coloresPreview.join(', ');
   const presentacionVal = (document.getElementById('prod-presentacion')?.value || '').trim();
 
   const archivo = document.getElementById('prod-archivo')?.files?.[0];
@@ -2835,6 +3071,8 @@ function renderTablaProductos() {
     const esNovedad = Boolean(p.destacado || p.novedad || p.es_novedad);
     const estadoInfo = obtenerInfoEstadoProducto(p.estado);
     const listaPres = normalizarListaPresentacionesProducto(p);
+    const listaColores = normalizarListaColoresProducto(p);
+    const textoColores = listaColores.length ? listaColores.join(', ') : (p.color || '');
 
     const presentacionesHtml = listaPres.map((item, idx) => {
       const montoTxt = Number(item.precio || 0).toFixed(2);
@@ -2877,7 +3115,7 @@ function renderTablaProductos() {
         </td>
         <td>
           <strong>${escapeHtml(p.nombre)}</strong>
-          ${p.color ? `<br><small>Color: ${escapeHtml(p.color)}</small>` : ''}
+          ${textoColores ? `<br><small>Color: ${escapeHtml(textoColores)}</small>` : ''}
           <div class="inline-meta-row">
             <button
               type="button"
@@ -3060,8 +3298,12 @@ function rellenarFormularioProducto(prod, { modoClon = false } = {}) {
   document.getElementById('prod-imagen-url').value = prod.imagen_url || '';
   document.getElementById('prod-archivo').value = '';
 
+  const listaColores = normalizarListaColoresProducto(prod);
   const colorInput = document.getElementById('prod-color');
-  if (colorInput) colorInput.value = prod.color || '';
+  if (colorInput) colorInput.value = '';
+  coloresProductoDraft = [...listaColores];
+  actualizarCirculoColorInputProducto();
+  renderColoresProducto();
 
   const presentacionInput = document.getElementById('prod-presentacion');
   if (presentacionInput) presentacionInput.value = primeraPres.presentacion || '';
@@ -3100,6 +3342,9 @@ function resetFormProducto() {
 
   const colorInput = document.getElementById('prod-color');
   if (colorInput) colorInput.value = '';
+  coloresProductoDraft = [];
+  actualizarCirculoColorInputProducto();
+  renderColoresProducto();
 
   const presentacionInput = document.getElementById('prod-presentacion');
   if (presentacionInput) presentacionInput.value = '';
@@ -3349,7 +3594,22 @@ function registrarEventosFormularios() {
       const categoriaRaw = document.getElementById('prod-categoria').value;
       const esDesde = document.getElementById('prod-es-desde').checked;
       const destacado = document.getElementById('prod-destacado').checked;
-      const colorVal = formatearTextoCapitalizado(document.getElementById('prod-color')?.value || '');
+
+      const coloresFinales = [];
+      const addColorFinal = (rawVal) => {
+        String(rawVal || '')
+          .split(',')
+          .forEach((parte) => {
+            const fmt = formatearTextoCapitalizado(parte);
+            if (!fmt) return;
+            if (!coloresFinales.some((c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(fmt))) {
+              coloresFinales.push(fmt);
+            }
+          });
+      };
+      coloresProductoDraft.forEach(addColorFinal);
+      addColorFinal(document.getElementById('prod-color')?.value || '');
+      const colorVal = coloresFinales.length ? coloresFinales.join(', ') : null;
 
       let presentacionesFinales = [];
 
