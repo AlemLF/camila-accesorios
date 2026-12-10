@@ -82,8 +82,10 @@ const PALETA_COLORES = [
 const state = {
   productos: [],
   categorias: [],
+  subcategorias: [],
   coloresCatalogo: [],
   categoriaActiva: 'todas',
+  subcategoriaActiva: 'todas',
   precioMin: 0,
   precioMax: 100,
   colorActivo: 'todos',
@@ -108,6 +110,7 @@ const els = {
   listaCategorias: document.getElementById('lista-categorias'),
   countTodas: document.getElementById('count-todas'),
   contadorResultados: document.getElementById('contador-resultados'),
+  selectSubcategoria: document.getElementById('filtro-subcategoria'),
   rangoPrecio: document.getElementById('filtro-precio-max'),
   valorPrecio: document.getElementById('valor-precio-max'),
   selectColor: document.getElementById('filtro-color'),
@@ -142,6 +145,56 @@ let btnConsultarModelo = null;
 let btnFavoritoModal = null;
 let btnFiltroFavoritos = null;
 let seccionVistosRecientes = null;
+
+function asegurarEstilosSubcategorias() {
+  if (document.getElementById('camila-subcategorias-css')) return;
+  const style = document.createElement('style');
+  style.id = 'camila-subcategorias-css';
+  style.textContent = `
+    .category-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .subcategory-list {
+      list-style: none;
+      margin: 2px 0 6px 14px;
+      padding: 0 0 0 10px;
+      border-left: 1.5px solid #f2d5e4;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .subcategory-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #5a424d;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .subcategory-btn:hover {
+      background: #fff4f9;
+      color: #7a1252;
+    }
+    .subcategory-btn.is-active {
+      background: #fde8f2;
+      color: #7a1252;
+      border-color: #f8c6de;
+      font-weight: 600;
+    }
+  `;
+  document.head.appendChild(style);
+}
 
 function asegurarEstilosSelectoresDetalle() {
   if (document.getElementById('camila-detalle-selectores-css')) return;
@@ -1379,13 +1432,133 @@ function obtenerColoresProducto(prod) {
   return [...encontrados];
 }
 
+function normalizarSubcategorias(rawSubcats, categorias) {
+  const lista = [];
+  const agregarSub = (item) => {
+    if (!item || typeof item !== 'object') return;
+    const nombre = String(item.nombre || item.subcategoria || '').trim();
+    if (!nombre) return;
+    const id = item.id !== undefined && item.id !== null ? String(item.id) : nombre.toLowerCase();
+    const categoriaIdRaw =
+      item.categoria_id ?? item.id_categoria ?? item.parent_id ?? item.categoria ?? '';
+    let categoriaId = '';
+
+    if (categoriaIdRaw !== undefined && categoriaIdRaw !== null && String(categoriaIdRaw).trim() !== '') {
+      const matchCat = categorias.find(
+        (c) =>
+          String(c.id) === String(categoriaIdRaw) ||
+          String(c.nombre || '').toLowerCase().trim() === String(categoriaIdRaw).toLowerCase().trim()
+      );
+      categoriaId = matchCat ? String(matchCat.id) : String(categoriaIdRaw);
+    }
+
+    if (lista.some((s) => String(s.id) === String(id) && String(s.categoria_id) === String(categoriaId))) {
+      return;
+    }
+
+    lista.push({
+      id,
+      nombre,
+      categoria_id: categoriaId,
+      orden: Number(item.orden) || 0,
+      activa: item.activa !== false
+    });
+  };
+
+  if (Array.isArray(rawSubcats)) {
+    rawSubcats.forEach((item) => {
+      if (typeof item === 'string') {
+        agregarSub({ id: item, nombre: item });
+      } else {
+        agregarSub(item);
+      }
+    });
+  }
+
+  return lista
+    .filter((s) => s.activa !== false)
+    .sort((a, b) => {
+      const ordDiff = (Number(a.orden) || 0) - (Number(b.orden) || 0);
+      if (ordDiff !== 0) return ordDiff;
+      return a.nombre.localeCompare(b.nombre, 'es');
+    });
+}
+
+function obtenerSubcategoriaProducto(prod) {
+  if (!prod) return null;
+
+  const subIdRaw = prod.subcategoria_id ?? prod.id_subcategoria ?? '';
+  const subNombreRaw = String(prod.subcategoria || prod.nombre_subcategoria || '').trim();
+
+  if (subIdRaw !== undefined && subIdRaw !== null && String(subIdRaw).trim() !== '') {
+    const porId = state.subcategorias.find((s) => String(s.id) === String(subIdRaw));
+    if (porId) return porId;
+  }
+
+  if (subNombreRaw) {
+    const porNombre = state.subcategorias.find(
+      (s) => s.nombre.toLowerCase().trim() === subNombreRaw.toLowerCase()
+    );
+    if (porNombre) return porNombre;
+    return {
+      id: subNombreRaw.toLowerCase(),
+      nombre: subNombreRaw,
+      categoria_id: prod.categoria_id ? String(prod.categoria_id) : ''
+    };
+  }
+
+  const todas = Array.isArray(state.categoriasTodas) ? state.categoriasTodas : [];
+  if (prod.categoria_id !== undefined && prod.categoria_id !== null && String(prod.categoria_id).trim() !== '') {
+    const catDirecta = todas.find((c) => String(c.id) === String(prod.categoria_id));
+    if (catDirecta && catDirecta.parent_id !== null && catDirecta.parent_id !== undefined && String(catDirecta.parent_id).trim() !== '') {
+      const porSubId = state.subcategorias.find((s) => String(s.id) === String(catDirecta.id));
+      if (porSubId) return porSubId;
+      return {
+        id: String(catDirecta.id),
+        nombre: catDirecta.nombre,
+        categoria_id: String(catDirecta.parent_id)
+      };
+    }
+  }
+
+  return null;
+}
+
+function perteneceASubcategoria(prod, sub) {
+  if (!prod || !sub) return false;
+  const subProd = obtenerSubcategoriaProducto(prod);
+  if (!subProd) return false;
+  if (String(subProd.id) === String(sub.id)) return true;
+  return subProd.nombre.toLowerCase().trim() === String(sub.nombre || '').toLowerCase().trim();
+}
+
+function obtenerSubcategoriasDeCategoria(categoriaId) {
+  if (!categoriaId || categoriaId === 'todas') return [];
+  return state.subcategorias.filter((s) => String(s.categoria_id) === String(categoriaId));
+}
+
 function perteneceACategoria(prod, cat) {
+  if (!prod || !cat) return false;
+
+  const coincideDirecta =
+    (prod.categoria_id !== undefined && prod.categoria_id !== null && String(prod.categoria_id) === String(cat.id)) ||
+    (prod.categoria && cat.nombre && String(prod.categoria).toLowerCase().trim() === String(cat.nombre).toLowerCase().trim());
+
+  if (coincideDirecta) return true;
+
+  const subProd = obtenerSubcategoriaProducto(prod);
+  if (subProd && subProd.categoria_id && String(subProd.categoria_id) === String(cat.id)) {
+    return true;
+  }
+
+  const todas = Array.isArray(state.categoriasTodas) ? state.categoriasTodas : state.categorias;
   if (prod.categoria_id !== undefined && prod.categoria_id !== null) {
-    return String(prod.categoria_id) === String(cat.id);
+    const catAsignada = todas.find((c) => String(c.id) === String(prod.categoria_id));
+    if (catAsignada && catAsignada.parent_id !== null && catAsignada.parent_id !== undefined && String(catAsignada.parent_id) === String(cat.id)) {
+      return true;
+    }
   }
-  if (prod.categoria && cat.nombre) {
-    return String(prod.categoria).toLowerCase().trim() === String(cat.nombre).toLowerCase().trim();
-  }
+
   return false;
 }
 
@@ -1411,8 +1584,64 @@ function configurarRangoPrecio() {
   els.valorPrecio.textContent = formatearPrecio(maxReal);
 }
 
+async function cargarSubcategoriasDesdeBD(categorias) {
+  const derivadas = [];
+
+  (categorias || []).forEach((cat) => {
+    if (cat && cat.parent_id !== null && cat.parent_id !== undefined && String(cat.parent_id).trim() !== '') {
+      derivadas.push({
+        id: cat.id,
+        nombre: cat.nombre,
+        categoria_id: cat.parent_id,
+        orden: cat.orden ?? 0,
+        activa: cat.activa !== false
+      });
+    }
+
+    const posiblesListas = [cat?.subcategorias, cat?.hijas];
+    posiblesListas.forEach((lista) => {
+      if (Array.isArray(lista)) {
+        lista.forEach((item) => {
+          if (typeof item === 'string') {
+            derivadas.push({ id: `${cat.id}_${item}`, nombre: item, categoria_id: cat.id });
+          } else if (item && typeof item === 'object') {
+            derivadas.push({ ...item, categoria_id: item.categoria_id ?? cat.id });
+          }
+        });
+      }
+    });
+  });
+
+  state.productos.forEach((prod) => {
+    const subId = prod.subcategoria_id ?? prod.id_subcategoria;
+    const subNom = String(prod.subcategoria || prod.nombre_subcategoria || '').trim();
+    if (subId || subNom) {
+      derivadas.push({
+        id: subId ?? subNom.toLowerCase(),
+        nombre: subNom || String(subId),
+        categoria_id: prod.categoria_id ?? prod.categoria ?? ''
+      });
+    }
+  });
+
+  try {
+    const { data, error } = await supabase
+      .from('subcategorias')
+      .select('*')
+      .order('orden', { ascending: true })
+      .order('nombre', { ascending: true });
+
+    if (!error && Array.isArray(data) && data.length) {
+      derivadas.push(...data);
+    }
+  } catch (_) {}
+
+  return normalizarSubcategorias(derivadas, categorias);
+}
+
 async function cargarDatos() {
   limpiarBolsaLegada();
+  asegurarEstilosSubcategorias();
   asegurarEstilosSelectoresDetalle();
   inicializarControlesFavoritosYRecientes();
   await cargarConfiguracion();
@@ -1443,14 +1672,20 @@ async function cargarDatos() {
     console.error('Error cargando categorías:', errCats);
   }
 
-  state.categorias = (cats || []).filter((c) => c.activa !== false);
+  const todasCatsActivas = (cats || []).filter((c) => c.activa !== false);
+  state.categorias = todasCatsActivas.filter(
+    (c) => c.parent_id === null || c.parent_id === undefined || String(c.parent_id).trim() === ''
+  );
   state.productos = (prods || []).filter((p) => {
     const estado = (p.estado || '').toString().toLowerCase().trim();
     return estado !== 'agotado' && estado !== 'inactivo' && estado !== 'oculto';
   });
+  state.categoriasTodas = todasCatsActivas;
+  state.subcategorias = await cargarSubcategoriasDesdeBD(todasCatsActivas);
 
   configurarRangoPrecio();
   renderCategorias();
+  renderSubcategorias();
   renderColores();
   actualizarControlesFavoritosUI();
   renderCatalogo();
@@ -1459,21 +1694,55 @@ async function cargarDatos() {
 }
 
 function renderCategorias() {
+  asegurarEstilosSubcategorias();
+
   if (els.countTodas) {
     els.countTodas.textContent = String(state.productos.length);
   }
 
   if (!els.listaCategorias) return;
 
+  const todasActiva = state.categoriaActiva === 'todas' && state.subcategoriaActiva === 'todas';
+
   const itemsHtml = state.categorias.map((cat) => {
     const cantidad = state.productos.filter((p) => perteneceACategoria(p, cat)).length;
-    const activa = String(state.categoriaActiva) === String(cat.id) ? 'is-active' : '';
+    const catActiva = String(state.categoriaActiva) === String(cat.id);
+    const subcatsCat = obtenerSubcategoriasDeCategoria(cat.id);
+    const mostrarSubcats = catActiva && subcatsCat.length > 0;
+
+    const subcatsHtml = mostrarSubcats
+      ? `
+        <ul class="subcategory-list">
+          ${subcatsCat.map((sub) => {
+            const cantSub = state.productos.filter(
+              (p) => perteneceACategoria(p, cat) && perteneceASubcategoria(p, sub)
+            ).length;
+            const subActiva = String(state.subcategoriaActiva) === String(sub.id) ? 'is-active' : '';
+            return `
+              <li>
+                <button
+                  type="button"
+                  class="subcategory-btn ${subActiva}"
+                  data-categoria-padre="${cat.id}"
+                  data-subcategoria="${sub.id}"
+                >
+                  <span>${sub.nombre}</span>
+                  <span class="category-count">${cantSub}</span>
+                </button>
+              </li>
+            `;
+          }).join('')}
+        </ul>
+      `
+      : '';
+
     return `
-      <li>
-        <button type="button" class="category-btn ${activa}" data-categoria="${cat.id}">
+      <li class="category-group">
+        <button type="button" class="category-btn ${catActiva ? 'is-active' : ''}" data-categoria="${cat.id}">
           <span>${cat.nombre}</span>
           <span class="category-count">${cantidad}</span>
         </button>
+        ${subcatsHtml}
       </li>
     `;
   }).join('');
@@ -1481,22 +1750,74 @@ function renderCategorias() {
   const btnTodas = els.listaCategorias.querySelector('[data-categoria="todas"]')?.closest('li');
   els.listaCategorias.innerHTML = '';
   if (btnTodas) {
-    btnTodas.querySelector('.category-btn')?.classList.toggle('is-active', state.categoriaActiva === 'todas');
+    btnTodas.querySelector('.category-btn')?.classList.toggle('is-active', todasActiva);
     els.listaCategorias.appendChild(btnTodas);
   }
   els.listaCategorias.insertAdjacentHTML('beforeend', itemsHtml);
 
   els.listaCategorias.querySelectorAll('.category-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      state.categoriaActiva = btn.dataset.categoria;
+      const nuevaCat = btn.dataset.categoria;
+      const mismaCat = String(state.categoriaActiva) === String(nuevaCat);
+
+      state.categoriaActiva = nuevaCat;
+      if (!mismaCat || nuevaCat === 'todas') {
+        state.subcategoriaActiva = 'todas';
+      }
       state.soloNovedades = false;
       state.soloFavoritos = false;
       actualizarControlesFavoritosUI();
       renderCategorias();
+      renderSubcategorias();
       renderCatalogo();
       renderizarVistosRecientes();
     });
   });
+
+  els.listaCategorias.querySelectorAll('.subcategory-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const padreId = btn.dataset.categoriaPadre;
+      const subId = btn.dataset.subcategoria;
+      if (padreId) {
+        state.categoriaActiva = padreId;
+      }
+      state.subcategoriaActiva =
+        String(state.subcategoriaActiva) === String(subId) ? 'todas' : subId;
+      state.soloNovedades = false;
+      state.soloFavoritos = false;
+      actualizarControlesFavoritosUI();
+      renderCategorias();
+      renderSubcategorias();
+      renderCatalogo();
+      renderizarVistosRecientes();
+    });
+  });
+}
+
+function renderSubcategorias() {
+  if (!els.selectSubcategoria) return;
+
+  const opcionesSub =
+    state.categoriaActiva !== 'todas'
+      ? obtenerSubcategoriasDeCategoria(state.categoriaActiva)
+      : state.subcategorias;
+
+  els.selectSubcategoria.innerHTML = `<option value="todas">Todas las subcategorías</option>`;
+  opcionesSub.forEach((sub) => {
+    const opt = document.createElement('option');
+    opt.value = sub.id;
+    opt.textContent = sub.nombre;
+    els.selectSubcategoria.appendChild(opt);
+  });
+
+  if (
+    state.subcategoriaActiva !== 'todas' &&
+    !opcionesSub.some((s) => String(s.id) === String(state.subcategoriaActiva))
+  ) {
+    state.subcategoriaActiva = 'todas';
+  }
+
+  els.selectSubcategoria.value = state.subcategoriaActiva;
 }
 
 function renderColores() {
@@ -1528,7 +1849,9 @@ function renderColores() {
 
 function obtenerNombreCategoria(prod) {
   const encontrada = state.categorias.find((c) => perteneceACategoria(prod, c));
-  return encontrada ? encontrada.nombre : (prod.categoria || 'Accesorios');
+  const nombreCat = encontrada ? encontrada.nombre : (prod.categoria || 'Accesorios');
+  const sub = obtenerSubcategoriaProducto(prod);
+  return sub?.nombre ? `${nombreCat} · ${sub.nombre}` : nombreCat;
 }
 
 function actualizarEstadoBotonesFiltro() {
@@ -1536,6 +1859,7 @@ function actualizarEstadoBotonesFiltro() {
   const maxActual = Number(els.rangoPrecio?.max) || state.precioMax;
   const hayFiltroActivo =
     state.categoriaActiva !== 'todas' ||
+    state.subcategoriaActiva !== 'todas' ||
     state.colorActivo !== 'todos' ||
     state.soloNovedades ||
     state.soloFavoritos ||
@@ -1550,17 +1874,28 @@ function filtrarYOrdenar() {
   const categoriaSeleccionada = state.categorias.find(
     (c) => String(c.id) === String(state.categoriaActiva)
   );
+  const subcategoriaSeleccionada = state.subcategorias.find(
+    (s) => String(s.id) === String(state.subcategoriaActiva)
+  );
 
   const lista = state.productos.filter((prod) => {
     const precio = Number(prod.precio) || 0;
     const nombre = (prod.nombre || '').toLowerCase();
     const desc = (prod.descripcion || '').toLowerCase();
     const pres = (prod.presentacion || '').toLowerCase();
+    const subProd = obtenerSubcategoriaProducto(prod);
+    const subNombre = (subProd?.nombre || '').toLowerCase();
     const q = state.busqueda.trim().toLowerCase();
 
     const pasaCategoria =
       state.categoriaActiva === 'todas' ||
       (categoriaSeleccionada ? perteneceACategoria(prod, categoriaSeleccionada) : false);
+
+    const pasaSubcategoria =
+      state.subcategoriaActiva === 'todas' ||
+      (subcategoriaSeleccionada
+        ? perteneceASubcategoria(prod, subcategoriaSeleccionada)
+        : subNombre === String(state.subcategoriaActiva).toLowerCase().trim());
 
     const pasaPrecio = precio <= Number(state.precioMax);
 
@@ -1569,11 +1904,24 @@ function filtrarYOrdenar() {
       state.colorActivo === 'todos' ||
       coloresProd.includes(state.colorActivo.toLowerCase().trim());
 
-    const pasaBusqueda = !q || nombre.includes(q) || desc.includes(q) || pres.includes(q);
+    const pasaBusqueda =
+      !q ||
+      nombre.includes(q) ||
+      desc.includes(q) ||
+      pres.includes(q) ||
+      subNombre.includes(q);
     const pasaNovedad = !state.soloNovedades || esNovedad(prod);
     const pasaFavorito = !state.soloFavoritos || esFavorito(prod.id);
 
-    return pasaCategoria && pasaPrecio && pasaColor && pasaBusqueda && pasaNovedad && pasaFavorito;
+    return (
+      pasaCategoria &&
+      pasaSubcategoria &&
+      pasaPrecio &&
+      pasaColor &&
+      pasaBusqueda &&
+      pasaNovedad &&
+      pasaFavorito
+    );
   });
 
   if (state.orden === 'precio-asc') {
@@ -1726,8 +2074,10 @@ function mostrarCatalogoCompleto({ scroll = true } = {}) {
   state.soloNovedades = false;
   state.soloFavoritos = false;
   state.categoriaActiva = 'todas';
+  state.subcategoriaActiva = 'todas';
   actualizarControlesFavoritosUI();
   renderCategorias();
+  renderSubcategorias();
   renderCatalogo();
   renderizarVistosRecientes();
   actualizarEstadoMenu('catalogo');
@@ -1795,6 +2145,19 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
   mostrarAvisoRapido('Pedido enviado por WhatsApp. Tu bolsa ahora está en 0.');
 });
 
+els.selectSubcategoria?.addEventListener('change', (e) => {
+  state.subcategoriaActiva = e.target.value;
+  if (state.subcategoriaActiva !== 'todas') {
+    const subObj = state.subcategorias.find((s) => String(s.id) === String(state.subcategoriaActiva));
+    if (subObj?.categoria_id) {
+      state.categoriaActiva = String(subObj.categoria_id);
+    }
+  }
+  renderCategorias();
+  renderCatalogo();
+  renderizarVistosRecientes();
+});
+
 els.rangoPrecio?.addEventListener('input', (e) => {
   state.precioMax = Number(e.target.value);
   if (els.valorPrecio) {
@@ -1859,6 +2222,7 @@ els.btnLimpiar?.addEventListener('click', () => {
   const maxReset = Number(els.rangoPrecio?.max) || 100;
 
   state.categoriaActiva = 'todas';
+  state.subcategoriaActiva = 'todas';
   state.colorActivo = 'todos';
   state.busqueda = '';
   state.orden = 'recientes';
@@ -1868,12 +2232,14 @@ els.btnLimpiar?.addEventListener('click', () => {
 
   if (els.rangoPrecio) els.rangoPrecio.value = String(maxReset);
   if (els.valorPrecio) els.valorPrecio.textContent = formatearPrecio(maxReset);
+  if (els.selectSubcategoria) els.selectSubcategoria.value = 'todas';
   if (els.selectColor) els.selectColor.value = 'todos';
   if (els.inputBuscar) els.inputBuscar.value = '';
   if (els.selectOrden) els.selectOrden.value = 'recientes';
 
   actualizarControlesFavoritosUI();
   renderCategorias();
+  renderSubcategorias();
   renderCatalogo();
   renderizarVistosRecientes();
   actualizarEstadoMenu('catalogo');

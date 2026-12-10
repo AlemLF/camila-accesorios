@@ -115,8 +115,8 @@
                 </div>
               </div>
 
-              <!-- Fila 2: Categoría + Estado -->
-              <div class="form-row">
+              <!-- Fila 2: Categoría + Subcategoría -->
+              <div class="form-row prod-row-cat-subcat">
                 <div>
                   <label for="prod-categoria">Categoría</label>
                   <select id="prod-categoria" name="prod-categoria">
@@ -125,13 +125,21 @@
                 </div>
 
                 <div>
-                  <label for="prod-estado">Estado</label>
-                  <select id="prod-estado" name="prod-estado">
-                    <option value="disponible">Disponible</option>
-                    <option value="a_pedido">A Pedido</option>
-                    <option value="agotado">Agotado</option>
+                  <label for="prod-subcategoria">Subcategoría (opcional)</label>
+                  <select id="prod-subcategoria" name="prod-subcategoria">
+                    <option value="">Sin subcategoría</option>
                   </select>
                 </div>
+              </div>
+
+              <!-- Fila 2B: Estado -->
+              <div>
+                <label for="prod-estado">Estado</label>
+                <select id="prod-estado" name="prod-estado">
+                  <option value="disponible">Disponible</option>
+                  <option value="a_pedido">A Pedido</option>
+                  <option value="agotado">Agotado</option>
+                </select>
               </div>
 
               <!-- Fila 3: Presentación / Venta + Precio + Botón '+' para múltiples presentaciones -->
@@ -433,69 +441,151 @@
     <!-- 3. CATEGORÍAS                              -->
     <!-- ========================================== -->
     <section id="sec-categorias" class="tab-panel" role="tabpanel" hidden>
-      <div class="admin-grid">
-        <div class="admin-card">
-          <h2>Agregar / editar categoría</h2>
+      <div class="admin-config-stack">
+        <!-- BLOQUE SUPERIOR: CATEGORÍA PRINCIPAL (ARRIBA) -->
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h2 id="titulo-bloque-cat-principal">Categoría principal</h2>
+            <p class="cotizaciones-subtitle" style="margin-bottom: 14px;">
+              Agrega o edita categorías padre principales como Clásicos y Diario, Temporada, Fiesta, etc. Se guarda en <code>categorias</code>.
+            </p>
 
-          <form id="form-categoria">
-            <input type="hidden" id="cat-id" name="cat-id" />
+            <div id="bloque-categoria-principal" class="cat-bloque-seccion">
+              <div class="cat-campos-contenedor">
+                <h3 id="titulo-form-categoria" class="cat-bloque-titulo" hidden>Categoría principal</h3>
 
-            <label for="cat-nombre">Nombre de la categoría</label>
-            <input
-              type="text"
-              id="cat-nombre"
-              name="cat-nombre"
-              placeholder="Ej. Escolares"
-              required
-            />
+                <label for="cat-principal-nombre">Nombre de la categoría</label>
+                <input
+                  type="text"
+                  id="cat-principal-nombre"
+                  name="cat-principal-nombre"
+                  placeholder="Ej. Clásicos y Diario"
+                />
 
-            <label for="cat-slug">Slug</label>
-            <input
-              type="text"
-              id="cat-slug"
-              name="cat-slug"
-              placeholder="escolares"
-              required
-            />
+                <label for="cat-principal-slug">Slug</label>
+                <input
+                  type="text"
+                  id="cat-principal-slug"
+                  name="cat-principal-slug"
+                  placeholder="clasicos-y-diario"
+                />
 
-            <div class="form-row">
-              <div>
-                <label for="cat-orden">Orden</label>
-                <input type="number" id="cat-orden" name="cat-orden" min="0" value="0" />
-              </div>
+                <div class="form-row">
+                  <div>
+                    <label for="cat-principal-orden">Orden</label>
+                    <input type="number" id="cat-principal-orden" name="cat-principal-orden" min="0" value="0" />
+                  </div>
 
-              <div>
-                <label for="cat-activa">Estado</label>
-                <select id="cat-activa" name="cat-activa">
-                  <option value="true">Activa</option>
-                  <option value="false">Inactiva</option>
-                </select>
+                  <div>
+                    <label for="cat-principal-activa">Estado</label>
+                    <select id="cat-principal-activa" name="cat-principal-activa">
+                      <option value="true">Activa</option>
+                      <option value="false">Inactiva</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="admin-topbar-actions">
+                  <button type="button" id="btn-guardar-cat-principal" class="btn btn-primary">Guardar categoría</button>
+                  <button type="button" id="btn-cancelar-cat-principal" class="btn btn-outline">Cancelar</button>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div class="admin-topbar-actions">
-              <button type="submit" class="btn btn-primary">Guardar categoría</button>
-              <button type="button" id="btn-cancelar-cat" class="btn btn-outline">Cancelar</button>
-            </div>
-          </form>
+          <div class="admin-card">
+            <h2>Categorías principales registradas</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Slug</th>
+                  <th>Orden</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-categorias-principales">
+                <tr><td colspan="5">Cargando categorías principales...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div class="admin-card">
-          <h2>Categorías registradas</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Slug</th>
-                <th>Orden</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-categorias">
-              <tr><td colspan="5">Cargando categorías...</td></tr>
-            </tbody>
-          </table>
+        <!-- BLOQUE INFERIOR: SUBCATEGORÍA (ABAJO) -->
+        <div class="admin-grid">
+          <div class="admin-card">
+            <h2 id="titulo-bloque-subcategoria">Subcategoría</h2>
+            <p class="cotizaciones-subtitle" style="margin-bottom: 14px;">
+              Asocia una subcategoría a su categoría padre. Se guarda en <code>categorias</code>.
+            </p>
+
+            <div id="bloque-subcategoria" class="cat-bloque-seccion">
+              <input type="hidden" id="cat-id" name="cat-id" />
+
+              <div class="cat-campos-contenedor">
+                <label for="cat-parent">Categoría padre</label>
+                <select id="cat-parent" name="cat-parent">
+                  <option value="">Selecciona una categoría padre</option>
+                </select>
+
+                <label for="cat-nombre">Nombre de la subcategoría</label>
+                <input
+                  type="text"
+                  id="cat-nombre"
+                  name="cat-nombre"
+                  placeholder="Ej. Lazos pequeños o Apliques"
+                />
+
+                <label for="cat-slug">Slug</label>
+                <input
+                  type="text"
+                  id="cat-slug"
+                  name="cat-slug"
+                  placeholder="lazos-pequenos"
+                />
+
+                <div class="form-row">
+                  <div>
+                    <label for="cat-orden">Orden</label>
+                    <input type="number" id="cat-orden" name="cat-orden" min="0" value="0" />
+                  </div>
+
+                  <div>
+                    <label for="cat-activa">Estado</label>
+                    <select id="cat-activa" name="cat-activa">
+                      <option value="true">Activa</option>
+                      <option value="false">Inactiva</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="admin-topbar-actions">
+                  <button type="button" id="btn-guardar-subcategoria" class="btn btn-primary">Guardar subcategoría</button>
+                  <button type="button" id="btn-cancelar-cat" class="btn btn-outline">Cancelar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2>Subcategorías registradas</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Categoría padre</th>
+                  <th>Slug</th>
+                  <th>Orden</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-subcategorias">
+                <tr><td colspan="6">Cargando subcategorías...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -607,12 +697,7 @@
 
             <form id="form-nuevo-color">
               <label for="nuevo-color-nombre">Color</label>
-              <div class="color-picker-control">
-                <span
-                  class="color-swatch-circle color-swatch-circle--lg"
-                  id="swatch-nuevo-color"
-                  aria-hidden="true"
-                ></span>
+              <div class="nuevo-color-row">
                 <input
                   type="text"
                   id="nuevo-color-nombre"
@@ -620,6 +705,11 @@
                   placeholder="Ej. Amarillo, Turquesa, Coral"
                   required
                 />
+                <span
+                  class="color-swatch-circle color-swatch-circle--lg"
+                  id="swatch-nuevo-color"
+                  aria-hidden="true"
+                ></span>
               </div>
 
               <div class="form-row">
