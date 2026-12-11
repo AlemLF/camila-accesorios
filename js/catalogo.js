@@ -1624,18 +1624,6 @@ async function cargarSubcategoriasDesdeBD(categorias) {
     }
   });
 
-  try {
-    const { data, error } = await supabase
-      .from('subcategorias')
-      .select('*')
-      .order('orden', { ascending: true })
-      .order('nombre', { ascending: true });
-
-    if (!error && Array.isArray(data) && data.length) {
-      derivadas.push(...data);
-    }
-  } catch (_) {}
-
   return normalizarSubcategorias(derivadas, categorias);
 }
 

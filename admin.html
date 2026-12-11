@@ -359,20 +359,21 @@
           </div>
 
           <div class="cot-picker-box">
-            <div class="cot-picker-toolbar">
-              <span id="cot-seleccion-resumen">0 accesorios seleccionados</span>
-              <button type="button" id="btn-cot-limpiar-items" class="btn btn-outline btn-sm">
-                Quitar selección
-              </button>
-            </div>
             <div class="cot-picker-list" id="cot-lista-accesorios" role="group" aria-label="Accesorios disponibles para cotizar">
               <p class="cot-picker-empty">Cargando accesorios...</p>
             </div>
           </div>
 
-          <div class="form-row">
+          <div class="cot-picker-toolbar" style="display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; flex-wrap: nowrap;">
+            <span id="cot-seleccion-resumen" style="white-space: nowrap;">0 accesorios seleccionados</span>
+            <button type="button" id="btn-cot-limpiar-items" class="btn btn-outline btn-sm" style="white-space: nowrap;">
+              Quitar selección
+            </button>
+          </div>
+
+          <div class="form-row" style="align-items: start;">
             <div>
-              <label for="cot-detalle">Detalle / cantidades</label>
+              <label for="cot-detalle" style="display: block; margin-top: 0;">Detalle / cantidades</label>
               <input
                 type="text"
                 id="cot-detalle"
@@ -382,7 +383,7 @@
             </div>
 
             <div>
-              <label for="cot-total">Monto cotizado</label>
+              <label for="cot-total" style="display: block; margin-top: 0;">Monto cotizado</label>
               <input
                 type="number"
                 id="cot-total"

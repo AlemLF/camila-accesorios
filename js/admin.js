@@ -132,6 +132,7 @@ let previewObjectUrl = null;
 const itemsCotizacionSeleccionados = new Map();
 let detalleEditadoManualmente = false;
 let montoEditadoManualmente = false;
+let descuentoEditadoManualmente = false;
 let hexEditadoManualmente = false;
 let nombreColorEditadoManualmente = false;
 let editandoColorId = null;
@@ -264,6 +265,153 @@ function inyectarEstilosSelectorColorProducto() {
       border: 0;
       border-top: 1px solid var(--border, #ebd8e3);
       margin: 18px 0;
+    }
+    .cot-picker-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border, #ebd8e3);
+      transition: background-color 0.15s ease;
+    }
+    .cot-picker-row:last-child {
+      border-bottom: none;
+    }
+    .cot-picker-row.is-selected {
+      background-color: var(--primary-soft, #fde8f2);
+      border-radius: 10px;
+    }
+    .cot-picker-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cot-picker-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-left: 26px;
+      padding-top: 2px;
+    }
+    .cot-picker-pres-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cot-pres-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border, #ebd8e3);
+      background: #ffffff;
+      color: var(--text, #1f1b24);
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cot-pres-pill:hover {
+      border-color: var(--primary, #e41878);
+    }
+    .cot-pres-pill.is-active {
+      border-color: var(--primary, #e41878);
+      background: #ffffff;
+      color: var(--primary, #e41878);
+      font-weight: 700;
+      box-shadow: 0 0 0 2px rgba(228, 24, 120, 0.14);
+    }
+    .cot-pres-pill__dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      line-height: 1;
+    }
+    .cot-pres-pill.is-active .cot-pres-pill__dot {
+      background: var(--primary, #e41878);
+      color: #ffffff;
+      border-color: var(--primary, #e41878);
+    }
+    .cot-picker-colors-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .cot-color-dot-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(31, 27, 36, 0.22);
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .cot-color-dot-btn:hover {
+      transform: scale(1.1);
+    }
+    .cot-color-dot-btn.is-active {
+      border-color: var(--primary, #e41878);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--primary, #e41878);
+      transform: scale(1.08);
+    }
+    .cot-color-selected-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--primary, #e41878);
+      margin-left: 4px;
+    }
+    .cot-detalle-textarea-mejora {
+      min-height: 126px !important;
+      height: 126px !important;
+      padding: 11px 13px !important;
+      line-height: 1.45 !important;
+      font-size: 0.9rem !important;
+      border-radius: 12px !important;
+      border: 1px solid var(--border, #ebd8e3) !important;
+      background: #ffffff !important;
+      color: var(--text, #1f1b24) !important;
+      resize: vertical !important;
+      box-sizing: border-box !important;
+    }
+    .cot-detalle-textarea-mejora:focus {
+      outline: none;
+      border-color: var(--primary, #e41878) !important;
+      box-shadow: 0 0 0 3px rgba(228, 24, 120, 0.12) !important;
+    }
+    #cot-descuento-grupo {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 5px !important;
+      margin-top: 10px !important;
+    }
+    #cot-descuento-grupo label {
+      margin: 0 !important;
+      font-size: 0.85rem !important;
+      font-weight: 600 !important;
+      color: var(--text, #1f1b24) !important;
+      line-height: 1.25 !important;
+    }
+    #cot-descuento-grupo input#cot-descuento {
+      width: 100% !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .cot-picker-add-btn {
+      padding: 4px 10px !important;
+      font-size: 0.76rem !important;
+      white-space: nowrap;
     }
   `;
   document.head.appendChild(style);
@@ -519,7 +667,7 @@ function normalizarEstadoProducto(estadoRaw = '') {
   const limpio = String(estadoRaw || '')
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\s-]+/g, '_')
     .trim();
 
@@ -556,14 +704,20 @@ function obtenerInfoEstadoProducto(estadoRaw = '') {
 
 function convertirDetalleATextarea() {
   const actual = document.getElementById('cot-detalle');
-  if (!actual || actual.tagName === 'TEXTAREA') return actual;
+  if (!actual) return null;
+
+  if (actual.tagName === 'TEXTAREA') {
+    actual.rows = 5;
+    actual.classList.add('cot-detalle-textarea-mejora');
+    return actual;
+  }
 
   const textarea = document.createElement('textarea');
   textarea.id = actual.id;
   textarea.name = actual.name || actual.id;
-  textarea.className = actual.className;
+  textarea.className = actual.className ? `${actual.className} cot-detalle-textarea-mejora` : 'cot-detalle-textarea-mejora';
   textarea.placeholder = actual.placeholder || '';
-  textarea.rows = 3;
+  textarea.rows = 5;
   textarea.value = actual.value || '';
   if (actual.required) textarea.required = true;
   if (actual.getAttribute('aria-label')) {
@@ -593,6 +747,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   registrarEventoEdicionRapida();
   registrarEventosVistaPrevia();
   registrarEventosCotizaciones();
+  asegurarCampoDescuentoCotizacion();
   registrarEventosPresentacionTienda();
   registrarEventosColoresTienda();
   registrarEventosAtributosCatalogo();
@@ -1974,13 +2129,33 @@ function registrarEventosVistaPrevia() {
 // ==========================================
 // HISTORIAL / REGISTRO RÁPIDO DE COTIZACIONES (SUPABASE)
 // ==========================================
+function extraerDescuentoDesdeTextoDetalle(detalleTexto = '') {
+  const match = String(detalleTexto || '').match(/(?:^|\r?\n)\s*Descuento:\s*-?\s*(?:S\/|\$|€|PEN|USD)?\s*(\d+(?:[.,]\d+)?)/i);
+  if (!match) return 0;
+  const num = Number(String(match[1]).replace(',', '.'));
+  return Number.isNaN(num) || num < 0 ? 0 : num;
+}
+
+function limpiarDescuentoDeTextoDetalle(detalleTexto = '') {
+  return String(detalleTexto || '')
+    .replace(/(?:^|\r?\n)\s*Descuento:\s*-?\s*(?:S\/|\$|€|PEN|USD)?\s*\d+(?:[.,]\d+)?\s*$/gim, '')
+    .trim();
+}
+
 function normalizarCotizacionBD(row) {
+  const detalleRaw = row.detalle || '';
+  const descColumna = Number(row.descuento ?? 0);
+  const descuentoCalculado = !Number.isNaN(descColumna) && descColumna > 0
+    ? descColumna
+    : extraerDescuentoDesdeTextoDetalle(detalleRaw);
+
   return {
     id: row.id,
     fecha: row.fecha || row.creado_en || new Date().toISOString(),
     cliente: row.cliente || 'Cliente WhatsApp',
-    detalle: row.detalle || '',
+    detalle: detalleRaw,
     items: Array.isArray(row.items) ? row.items : [],
+    descuento: descuentoCalculado,
     total: Number(row.total ?? 0),
     estado: row.estado || 'cotizado'
   };
@@ -2111,23 +2286,163 @@ function formatearMontoTexto(valor = '') {
   return Number.isNaN(num) ? limpio : `${monedaSimboloCache} ${num.toFixed(2)}`;
 }
 
+const estadoConfiguracionPickerCot = new Map();
+
+function crearEstadoInicialPickerProducto(prod) {
+  const colores = normalizarListaColoresProducto(prod);
+  return {
+    presIdx: 0,
+    coloresSeleccionados: colores.length ? [colores[0]] : [],
+    ultimoColorActivo: colores.length ? colores[0] : '',
+    cantidad: 1
+  };
+}
+
+function resetearConfiguracionesPickerCotizacion() {
+  estadoConfiguracionPickerCot.clear();
+  productosCache.forEach((p) => {
+    estadoConfiguracionPickerCot.set(Number(p.id), crearEstadoInicialPickerProducto(p));
+  });
+}
+
+function obtenerConfiguracionPickerProducto(prod) {
+  const prodId = Number(prod.id);
+  const presentaciones = normalizarListaPresentacionesProducto(prod);
+  const colores = normalizarListaColoresProducto(prod);
+
+  let cfg = estadoConfiguracionPickerCot.get(prodId);
+  if (!cfg) {
+    cfg = crearEstadoInicialPickerProducto(prod);
+    estadoConfiguracionPickerCot.set(prodId, cfg);
+  }
+
+  if (!Array.isArray(cfg.coloresSeleccionados)) {
+    cfg.coloresSeleccionados = cfg.color ? [cfg.color] : (colores.length ? [colores[0]] : []);
+  }
+
+  if (cfg.presIdx >= presentaciones.length || cfg.presIdx < 0) {
+    cfg.presIdx = 0;
+  }
+
+  if (colores.length > 0) {
+    cfg.coloresSeleccionados = cfg.coloresSeleccionados.filter((colSel) =>
+      colores.some((c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(colSel))
+    );
+    if (!cfg.coloresSeleccionados.length) {
+      cfg.coloresSeleccionados = [colores[0]];
+    }
+    if (
+      !cfg.ultimoColorActivo ||
+      !cfg.coloresSeleccionados.some((c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(cfg.ultimoColorActivo))
+    ) {
+      cfg.ultimoColorActivo = cfg.coloresSeleccionados[cfg.coloresSeleccionados.length - 1];
+    }
+  } else {
+    cfg.coloresSeleccionados = [];
+    cfg.ultimoColorActivo = '';
+  }
+
+  return { cfg, presentaciones, colores };
+}
+
+function construirClaveItemCotizacion(prodId, presIdx, colorNombre = '') {
+  const colorKey = obtenerTextoBusqueda(colorNombre || '');
+  return `${Number(prodId)}::${Number(presIdx || 0)}::${colorKey}`;
+}
+
+function sincronizarVariantesProductoEnSeleccion(prod, cfg) {
+  const prodId = Number(prod.id);
+  const cant = Math.max(1, Number(cfg.cantidad) || 1);
+  const coloresActivos = Array.isArray(cfg.coloresSeleccionados) ? cfg.coloresSeleccionados : [];
+
+  Array.from(itemsCotizacionSeleccionados.keys()).forEach((k) => {
+    const val = itemsCotizacionSeleccionados.get(k);
+    if (val && Number(val.prodId) === prodId) {
+      itemsCotizacionSeleccionados.delete(k);
+    }
+  });
+
+  const clave = construirClaveItemCotizacion(prodId, cfg.presIdx, 'grupo');
+  itemsCotizacionSeleccionados.set(clave, {
+    prodId,
+    presIdx: cfg.presIdx,
+    colores: [...coloresActivos],
+    color: coloresActivos.join(', '),
+    cantidad: cant
+  });
+}
+
 function obtenerSeleccionDetallada() {
   const lista = [];
   let sumaTotal = 0;
 
-  itemsCotizacionSeleccionados.forEach((cantidad, prodId) => {
-    const prod = productosCache.find((p) => Number(p.id) === Number(prodId));
+  const mapaPorProductoPres = new Map();
+
+  itemsCotizacionSeleccionados.forEach((entry, itemKey) => {
+    const prodId = typeof entry === 'object' && entry !== null ? Number(entry.prodId) : Number(itemKey);
+    const prod = productosCache.find((p) => Number(p.id) === prodId);
     if (!prod) return;
-    const cantNum = Math.max(1, Number(cantidad) || 1);
-    const precioUnit = Number(prod.precio || 0);
-    const subtotal = cantNum * precioUnit;
+
+    const presentaciones = normalizarListaPresentacionesProducto(prod);
+    const presIdx = typeof entry === 'object' && entry !== null ? Math.max(0, Number(entry.presIdx) || 0) : 0;
+    const presObj = presentaciones[presIdx] || presentaciones[0] || { presentacion: prod.presentacion || 'Unidad', precio: prod.precio || 0 };
+
+    const cantNum = typeof entry === 'object' && entry !== null
+      ? Math.max(1, Number(entry.cantidad) || 1)
+      : Math.max(1, Number(entry) || 1);
+
+    const coloresEntrada = [];
+    if (typeof entry === 'object' && entry !== null) {
+      if (Array.isArray(entry.colores)) {
+        entry.colores.forEach((c) => {
+          const fmt = formatearTextoCapitalizado(c || '');
+          if (fmt && !coloresEntrada.some((x) => obtenerTextoBusqueda(x) === obtenerTextoBusqueda(fmt))) {
+            coloresEntrada.push(fmt);
+          }
+        });
+      }
+      if (entry.color) {
+        String(entry.color).split(',').forEach((c) => {
+          const fmt = formatearTextoCapitalizado(c || '');
+          if (fmt && !coloresEntrada.some((x) => obtenerTextoBusqueda(x) === obtenerTextoBusqueda(fmt))) {
+            coloresEntrada.push(fmt);
+          }
+        });
+      }
+    }
+
+    const precioUnit = Number(presObj.precio ?? prod.precio ?? 0);
+    const unidadFmt = formatearUnidadAccesorio(presObj.presentacion || prod.presentacion);
+    const claveGrupo = `${prodId}::${presIdx}`;
+
+    if (!mapaPorProductoPres.has(claveGrupo)) {
+      mapaPorProductoPres.set(claveGrupo, {
+        key: String(itemKey),
+        id: prodId,
+        presIdx,
+        nombre: formatearNombreAccesorio(prod.nombre),
+        unidad: unidadFmt,
+        colores: coloresEntrada,
+        cantidad: cantNum,
+        precioUnit
+      });
+    } else {
+      const actual = mapaPorProductoPres.get(claveGrupo);
+      actual.cantidad = Math.max(actual.cantidad, cantNum);
+      coloresEntrada.forEach((c) => {
+        if (!actual.colores.some((x) => obtenerTextoBusqueda(x) === obtenerTextoBusqueda(c))) {
+          actual.colores.push(c);
+        }
+      });
+    }
+  });
+
+  mapaPorProductoPres.forEach((it) => {
+    const subtotal = it.cantidad * it.precioUnit;
     sumaTotal += subtotal;
     lista.push({
-      id: prodId,
-      nombre: formatearNombreAccesorio(prod.nombre),
-      unidad: formatearUnidadAccesorio(prod.presentacion),
-      cantidad: cantNum,
-      precioUnit,
+      ...it,
+      color: it.colores.join(', '),
       subtotal
     });
   });
@@ -2135,9 +2450,80 @@ function obtenerSeleccionDetallada() {
   return { lista, sumaTotal };
 }
 
+function obtenerDescuentoActualNumero() {
+  const descInput = document.getElementById('cot-descuento');
+  if (!descInput) return 0;
+  const raw = String(descInput.value ?? '').replace(',', '.').trim();
+  if (!raw) return 0;
+  const num = Number(raw);
+  if (Number.isNaN(num) || num < 0) return 0;
+  return num;
+}
+
+function asegurarCampoDescuentoCotizacion() {
+  const totalInput = document.getElementById('cot-total');
+  const form = document.getElementById('form-cotizacion-rapida');
+  let descInput = document.getElementById('cot-descuento');
+
+  if (!descInput && totalInput) {
+    const parentCol = totalInput.parentElement;
+    if (parentCol) {
+      let anchorEl = totalInput;
+      const wrapper = totalInput.closest('.input-group, .field-wrapper, .form-field, .cot-monto-wrap');
+      if (wrapper && wrapper.parentElement === parentCol) {
+        anchorEl = wrapper;
+      }
+
+      const grupoDesc = document.createElement('div');
+      grupoDesc.id = 'cot-descuento-grupo';
+      grupoDesc.style.display = 'flex';
+      grupoDesc.style.flexDirection = 'column';
+      grupoDesc.style.alignItems = 'stretch';
+      grupoDesc.style.gap = '5px';
+      grupoDesc.style.marginTop = '10px';
+
+      const labelDesc = document.createElement('label');
+      labelDesc.htmlFor = 'cot-descuento';
+      labelDesc.textContent = 'Descuento';
+      labelDesc.style.margin = '0';
+      labelDesc.style.fontSize = '0.85rem';
+      labelDesc.style.fontWeight = '600';
+
+      descInput = document.createElement('input');
+      descInput.type = 'number';
+      descInput.id = 'cot-descuento';
+      descInput.name = 'cot_descuento';
+      descInput.min = '0';
+      descInput.step = '0.10';
+      descInput.placeholder = '0.00';
+      descInput.className = totalInput.className || '';
+      descInput.style.width = '100%';
+      descInput.style.minWidth = '0';
+      descInput.style.margin = '0';
+      descInput.setAttribute('aria-label', 'Descuento');
+
+      grupoDesc.appendChild(labelDesc);
+      grupoDesc.appendChild(descInput);
+      anchorEl.insertAdjacentElement('afterend', grupoDesc);
+    } else if (form) {
+      descInput = document.createElement('input');
+      descInput.type = 'number';
+      descInput.id = 'cot-descuento';
+      descInput.name = 'cot_descuento';
+      descInput.min = '0';
+      descInput.step = '0.10';
+      descInput.placeholder = '0.00';
+      form.appendChild(descInput);
+    }
+  }
+
+  return descInput;
+}
+
 function sincronizarDetalleYTotalDesdeSeleccion({ forzar = false } = {}) {
   const detalleInput = convertirDetalleATextarea();
   const totalInput = document.getElementById('cot-total');
+  const descInput = asegurarCampoDescuentoCotizacion();
   const resumenEl = document.getElementById('cot-seleccion-resumen');
 
   const { lista, sumaTotal } = obtenerSeleccionDetallada();
@@ -2150,17 +2536,24 @@ function sincronizarDetalleYTotalDesdeSeleccion({ forzar = false } = {}) {
   if (lista.length > 0) {
     if (detalleInput && (forzar || !detalleEditadoManualmente)) {
       detalleInput.value = lista
-        .map((it) => `${it.nombre} (${it.cantidad} x ${it.unidad}) · ${monedaSimboloCache} ${it.subtotal.toFixed(2)}`)
+        .map((it) => {
+          const tagColor = it.color ? ` · Color: ${it.color}` : '';
+          return `${it.nombre} (${it.cantidad} x ${it.unidad}${tagColor}) · ${monedaSimboloCache} ${it.subtotal.toFixed(2)}`;
+        })
         .join('\n');
     }
     if (totalInput && (forzar || !montoEditadoManualmente)) {
-      totalInput.value = sumaTotal.toFixed(2);
+      const descuentoAplicado = Math.min(sumaTotal, obtenerDescuentoActualNumero());
+      const montoFinalConDescuento = Math.max(0, sumaTotal - descuentoAplicado);
+      totalInput.value = montoFinalConDescuento.toFixed(2);
     }
   } else if (forzar) {
     if (detalleInput) detalleInput.value = '';
+    if (descInput) descInput.value = '0';
     if (totalInput) totalInput.value = '';
     detalleEditadoManualmente = false;
     montoEditadoManualmente = false;
+    descuentoEditadoManualmente = false;
   }
 }
 
@@ -2173,7 +2566,9 @@ function renderListaAccesoriosCotizacion() {
   const filtrados = productosCache.filter((p) => {
     if (!termino) return true;
     const catNombre = obtenerNombreCategoriaProducto(p);
-    const texto = obtenerTextoBusqueda(`${p.nombre} ${p.presentacion || ''} ${catNombre}`);
+    const listaPres = normalizarListaPresentacionesProducto(p).map((pr) => pr.presentacion).join(' ');
+    const listaCol = normalizarListaColoresProducto(p).join(' ');
+    const texto = obtenerTextoBusqueda(`${p.nombre} ${listaPres} ${listaCol} ${catNombre}`);
     return texto.includes(termino);
   });
 
@@ -2184,51 +2579,187 @@ function renderListaAccesoriosCotizacion() {
 
   contenedor.innerHTML = filtrados.map((p) => {
     const prodId = Number(p.id);
-    const estaMarcado = itemsCotizacionSeleccionados.has(prodId);
-    const cantActual = estaMarcado ? itemsCotizacionSeleccionados.get(prodId) : 1;
+    const { cfg, presentaciones, colores } = obtenerConfiguracionPickerProducto(p);
+    const presActiva = presentaciones[cfg.presIdx] || presentaciones[0];
     const nombreFmt = formatearNombreAccesorio(p.nombre);
-    const precioFmt = `${monedaSimboloCache} ${Number(p.precio || 0).toFixed(2)}`;
-    const unidadFmt = formatearUnidadAccesorio(p.presentacion);
+    const precioFmt = `${monedaSimboloCache} ${Number(presActiva?.precio || 0).toFixed(2)}`;
+    const unidadFmt = formatearUnidadAccesorio(presActiva?.presentacion);
     const etiquetaLinea = `${nombreFmt} - ${precioFmt} x ${unidadFmt}`;
 
+    const variantesSeleccionadas = Array.from(itemsCotizacionSeleccionados.values()).filter(
+      (v) => v && Number(v.prodId) === prodId
+    );
+    const tieneAlgunaSeleccion = variantesSeleccionadas.length > 0;
+
+    const tieneMultiplesPres = presentaciones.length > 1;
+    const tieneColores = colores.length > 0;
+
+    const presPillsHtml = tieneMultiplesPres
+      ? `<div class="cot-picker-pres-group" role="radiogroup" aria-label="Presentaciones de ${escapeHtml(nombreFmt)}">
+          ${presentaciones.map((pr, idx) => {
+            const activa = idx === cfg.presIdx;
+            const pMonto = `${monedaSimboloCache} ${Number(pr.precio || 0).toFixed(2)}`;
+            const pUnidad = formatearUnidadAccesorio(pr.presentacion);
+            return `
+              <button
+                type="button"
+                class="cot-pres-pill ${activa ? 'is-active' : ''}"
+                data-cot-pres-prod="${prodId}"
+                data-cot-pres-idx="${idx}"
+                aria-pressed="${activa}"
+              >
+                <span class="cot-pres-pill__dot" aria-hidden="true">${activa ? '✓' : ''}</span>
+                <span><strong>${escapeHtml(pMonto)}</strong> x ${escapeHtml(pUnidad)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>`
+      : '';
+
+    const coloresDotsHtml = tieneColores
+      ? `<div class="cot-picker-colors-group" role="group" aria-label="Colores de ${escapeHtml(nombreFmt)}">
+          ${colores.map((colNombre) => {
+            const activoCol = cfg.coloresSeleccionados.some(
+              (c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(colNombre)
+            );
+            const hexCol = obtenerHexParaNombreColor(colNombre) || '#e41878';
+            return `
+              <button
+                type="button"
+                class="cot-color-dot-btn ${activoCol ? 'is-active' : ''}"
+                data-cot-color-prod="${prodId}"
+                data-cot-color-val="${escapeHtml(colNombre)}"
+                style="background-color:${escapeHtml(hexCol)}"
+                title="${escapeHtml(colNombre)}"
+                aria-label="Color ${escapeHtml(colNombre)}"
+                aria-pressed="${activoCol}"
+              ></button>
+            `;
+          }).join('')}
+          ${cfg.coloresSeleccionados.length
+            ? `<span class="cot-color-selected-label">${escapeHtml(cfg.coloresSeleccionados.join(', '))}</span>`
+            : ''}
+        </div>`
+      : '';
+
     return `
-      <div class="cot-picker-row ${estaMarcado ? 'is-selected' : ''}">
-        <label class="cot-picker-check">
-          <input type="checkbox" data-cot-check="${prodId}" ${estaMarcado ? 'checked' : ''} />
-          <span class="cot-picker-line" title="${escapeHtml(etiquetaLinea)}">${escapeHtml(etiquetaLinea)}</span>
-        </label>
-        <input
-          type="number"
-          min="1"
-          step="1"
-          class="cot-picker-qty"
-          data-cot-qty="${prodId}"
-          value="${cantActual}"
-          aria-label="Cantidad de ${escapeHtml(nombreFmt)}"
-          ${estaMarcado ? '' : 'disabled'}
-        />
+      <div class="cot-picker-row ${tieneAlgunaSeleccion ? 'is-selected' : ''}">
+        <div class="cot-picker-main">
+          <label class="cot-picker-check">
+            <input
+              type="checkbox"
+              data-cot-check="${prodId}"
+              ${tieneAlgunaSeleccion ? 'checked' : ''}
+            />
+            <span class="cot-picker-line" title="${escapeHtml(etiquetaLinea)}">${escapeHtml(etiquetaLinea)}</span>
+          </label>
+
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <input
+              type="number"
+              min="1"
+              step="1"
+              class="cot-picker-qty"
+              data-cot-qty="${prodId}"
+              value="${cfg.cantidad}"
+              aria-label="Cantidad de ${escapeHtml(nombreFmt)}"
+            />
+          </div>
+        </div>
+
+        ${(tieneMultiplesPres || tieneColores)
+          ? `<div class="cot-picker-options">
+              ${presPillsHtml}
+              ${coloresDotsHtml}
+            </div>`
+          : ''}
       </div>
     `;
   }).join('');
 
+  contenedor.querySelectorAll('[data-cot-pres-prod]').forEach((btnPres) => {
+    btnPres.addEventListener('click', () => {
+      const prodId = Number(btnPres.dataset.cotPresProd);
+      const nuevoPresIdx = Number(btnPres.dataset.cotPresIdx);
+      const prod = productosCache.find((p) => Number(p.id) === prodId);
+      if (!prod) return;
+
+      const { cfg } = obtenerConfiguracionPickerProducto(prod);
+      cfg.presIdx = nuevoPresIdx;
+
+      const yaSeleccionado = Array.from(itemsCotizacionSeleccionados.values()).some(
+        (v) => v && Number(v.prodId) === prodId
+      );
+      if (yaSeleccionado) {
+        sincronizarVariantesProductoEnSeleccion(prod, cfg);
+      }
+
+      detalleEditadoManualmente = false;
+      montoEditadoManualmente = false;
+      renderListaAccesoriosCotizacion();
+      sincronizarDetalleYTotalDesdeSeleccion();
+    });
+  });
+
+  contenedor.querySelectorAll('[data-cot-color-prod]').forEach((btnCol) => {
+    btnCol.addEventListener('click', () => {
+      const prodId = Number(btnCol.dataset.cotColorProd);
+      const colorClicado = btnCol.dataset.cotColorVal || '';
+      const prod = productosCache.find((p) => Number(p.id) === prodId);
+      if (!prod) return;
+
+      const { cfg } = obtenerConfiguracionPickerProducto(prod);
+      const idxExistente = cfg.coloresSeleccionados.findIndex(
+        (c) => obtenerTextoBusqueda(c) === obtenerTextoBusqueda(colorClicado)
+      );
+
+      if (idxExistente !== -1) {
+        if (cfg.coloresSeleccionados.length > 1) {
+          cfg.coloresSeleccionados.splice(idxExistente, 1);
+          cfg.ultimoColorActivo = cfg.coloresSeleccionados[cfg.coloresSeleccionados.length - 1] || '';
+        }
+      } else {
+        cfg.coloresSeleccionados.push(colorClicado);
+        cfg.ultimoColorActivo = colorClicado;
+      }
+
+      const yaSeleccionado = Array.from(itemsCotizacionSeleccionados.values()).some(
+        (v) => v && Number(v.prodId) === prodId
+      );
+      if (yaSeleccionado) {
+        sincronizarVariantesProductoEnSeleccion(prod, cfg);
+      }
+
+      detalleEditadoManualmente = false;
+      montoEditadoManualmente = false;
+      renderListaAccesoriosCotizacion();
+      sincronizarDetalleYTotalDesdeSeleccion();
+    });
+  });
+
   contenedor.querySelectorAll('[data-cot-check]').forEach((chk) => {
     chk.addEventListener('change', () => {
       const prodId = Number(chk.dataset.cotCheck);
+      const prod = productosCache.find((p) => Number(p.id) === prodId);
+      if (!prod) return;
+
+      const { cfg, colores } = obtenerConfiguracionPickerProducto(prod);
       const qtyInput = contenedor.querySelector(`[data-cot-qty="${prodId}"]`);
 
       if (chk.checked) {
-        const cant = Math.max(1, Number(qtyInput?.value) || 1);
-        itemsCotizacionSeleccionados.set(prodId, cant);
-        if (qtyInput) {
-          qtyInput.disabled = false;
-          qtyInput.value = String(cant);
+        const cant = Math.max(1, Number(qtyInput?.value) || cfg.cantidad || 1);
+        cfg.cantidad = cant;
+        if (!cfg.coloresSeleccionados.length && colores.length > 0) {
+          cfg.coloresSeleccionados = [colores[0]];
         }
+        sincronizarVariantesProductoEnSeleccion(prod, cfg);
       } else {
-        itemsCotizacionSeleccionados.delete(prodId);
-        if (qtyInput) {
-          qtyInput.disabled = true;
-          qtyInput.value = '1';
-        }
+        Array.from(itemsCotizacionSeleccionados.entries()).forEach(([k, val]) => {
+          if (val && Number(val.prodId) === prodId) {
+            itemsCotizacionSeleccionados.delete(k);
+          }
+        });
+        estadoConfiguracionPickerCot.set(prodId, crearEstadoInicialPickerProducto(prod));
       }
 
       detalleEditadoManualmente = false;
@@ -2241,12 +2772,22 @@ function renderListaAccesoriosCotizacion() {
   contenedor.querySelectorAll('[data-cot-qty]').forEach((qtyInput) => {
     qtyInput.addEventListener('input', () => {
       const prodId = Number(qtyInput.dataset.cotQty);
-      if (!itemsCotizacionSeleccionados.has(prodId)) return;
+      const prod = productosCache.find((p) => Number(p.id) === prodId);
+      if (!prod) return;
+
+      const { cfg } = obtenerConfiguracionPickerProducto(prod);
       const cant = Math.max(1, Number(qtyInput.value) || 1);
-      itemsCotizacionSeleccionados.set(prodId, cant);
-      detalleEditadoManualmente = false;
-      montoEditadoManualmente = false;
-      sincronizarDetalleYTotalDesdeSeleccion();
+      cfg.cantidad = cant;
+
+      const yaSeleccionado = Array.from(itemsCotizacionSeleccionados.values()).some(
+        (v) => v && Number(v.prodId) === prodId
+      );
+      if (yaSeleccionado) {
+        sincronizarVariantesProductoEnSeleccion(prod, cfg);
+        detalleEditadoManualmente = false;
+        montoEditadoManualmente = false;
+        sincronizarDetalleYTotalDesdeSeleccion();
+      }
     });
   });
 }
@@ -2284,20 +2825,21 @@ function construirLineasDetalle(item) {
       const prodMatch = productosCache.find((p) => Number(p.id) === Number(it.id)) || buscarProductoPorNombre(it.nombre);
       const unidad = formatearUnidadAccesorio(it.unidad || prodMatch?.presentacion || 'unidad');
       const nombre = formatearNombreAccesorio(it.nombre || prodMatch?.nombre || 'Accesorio');
+      const colorTxt = formatearTextoCapitalizado(it.color || '') || '';
       const sub = Number(it.subtotal ?? (cant * Number(it.precioUnit ?? prodMatch?.precio ?? 0)));
       return {
-        accesorio: nombre,
+        accesorio: colorTxt ? `${nombre} (${colorTxt})` : nombre,
         cantidadUnidad: `${cant} x ${unidad}`,
         montoItem: `${monedaSimboloCache} ${sub.toFixed(2)}`
       };
     });
   }
 
-  const rawDetalle = String(item.detalle || '').trim();
+  const rawDetalle = limpiarDescuentoDeTextoDetalle(String(item.detalle || '').trim());
   const partes = rawDetalle
     .split(/\s*\r?\n\s*|\s*\|\s*|\s*,\s*(?=\d+\s*x\s+|[^,|]+\s*\(\d+\s*x\s+)/i)
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter((s) => Boolean(s) && !/^descuento\s*:/i.test(s));
 
   if (!partes.length) {
     return [{
@@ -2312,7 +2854,10 @@ function construirLineasDetalle(item) {
     if (matchFormatoNuevo) {
       const accesorio = formatearNombreAccesorio(matchFormatoNuevo[1]);
       const cant = Number(matchFormatoNuevo[2].replace(',', '.'));
-      const unidad = formatearUnidadAccesorio(matchFormatoNuevo[3]);
+      const interiorParen = matchFormatoNuevo[3].trim();
+      const partesParen = interiorParen.split(/\s*·\s*Color:\s*/i);
+      const unidad = formatearUnidadAccesorio(partesParen[0]);
+      const colorDetectado = partesParen[1] ? formatearTextoCapitalizado(partesParen[1]) : '';
       const candidatoMonto = (matchFormatoNuevo[4] || '').trim();
       const prodMatch = buscarProductoPorNombre(accesorio);
 
@@ -2327,7 +2872,7 @@ function construirLineasDetalle(item) {
       }
 
       return {
-        accesorio,
+        accesorio: colorDetectado ? `${accesorio} (${colorDetectado})` : accesorio,
         cantidadUnidad: `${cant} x ${unidad}`,
         montoItem,
         montoNum
@@ -2570,6 +3115,20 @@ async function generarPdfCotizacionIndividual(cotizacion) {
   y += 5;
 
   const totalNum = Number(cotizacion.total || 0);
+  const descNumPdf = Number(cotizacion.descuento ?? extraerDescuentoDesdeTextoDetalle(cotizacion.detalle || '') ?? 0);
+
+  if (descNumPdf > 0) {
+    const subtotalBrutoPdf = totalNum + descNumPdf;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(80, 74, 88);
+    doc.text(`Subtotal: ${monedaSimboloCache} ${subtotalBrutoPdf.toFixed(2)}`, pageWidth - margin - 4, y + 4, { align: 'right' });
+    y += 5.5;
+    doc.setTextColor(228, 24, 120);
+    doc.text(`Descuento: -${monedaSimboloCache} ${descNumPdf.toFixed(2)}`, pageWidth - margin - 4, y + 4, { align: 'right' });
+    y += 6.5;
+  }
+
   doc.setFillColor(253, 242, 247);
   doc.setDrawColor(228, 24, 120);
   doc.roundedRect(pageWidth - margin - 72, y, 72, 11, 2, 2, 'FD');
@@ -2615,7 +3174,10 @@ function renderTablaCotizaciones() {
   tbody.innerHTML = filtradas.map((item) => {
     const estado = item.estado || 'cotizado';
     const lineas = construirLineasDetalle(item);
-    const totalFmt = `${monedaSimboloCache} ${Number(item.total || 0).toFixed(2)}`;
+    const totalNum = Number(item.total || 0);
+    const descNum = Number(item.descuento ?? extraerDescuentoDesdeTextoDetalle(item.detalle || '') ?? 0);
+    const totalFmt = `${monedaSimboloCache} ${totalNum.toFixed(2)}`;
+    const descFmt = `-${monedaSimboloCache} ${descNum.toFixed(2)}`;
 
     const detalleHtml = lineas.map((ln) => `
       <div class="cot-linea-item">
@@ -2623,7 +3185,13 @@ function renderTablaCotizaciones() {
         <span class="cot-linea-cant-unidad">${escapeHtml(ln.cantidadUnidad)}</span>
         <span class="cot-linea-subtotal">${escapeHtml(ln.montoItem)}</span>
       </div>
-    `).join('');
+    `).join('') + (descNum > 0 ? `
+      <div class="cot-linea-item cot-linea-descuento" style="margin-top:4px; padding-top:4px; border-top:1px dashed var(--border, #ebd8e3); font-size:0.84rem; color:var(--primary, #e41878); font-weight:600;">
+        <span class="cot-linea-accesorio">Descuento</span>
+        <span class="cot-linea-cant-unidad"></span>
+        <span class="cot-linea-subtotal">${escapeHtml(descFmt)}</span>
+      </div>
+    ` : '');
 
     return `
       <tr>
@@ -2717,10 +3285,30 @@ function renderTablaCotizaciones() {
   aplicarFiltroBuscador();
 }
 
+function recalcularTotalConDescuento() {
+  const totalInput = document.getElementById('cot-total');
+  if (!totalInput) return;
+
+  const { lista, sumaTotal } = obtenerSeleccionDetallada();
+  const descNum = obtenerDescuentoActualNumero();
+
+  if (lista.length > 0) {
+    const descAplicado = Math.min(sumaTotal, descNum);
+    totalInput.value = Math.max(0, sumaTotal - descAplicado).toFixed(2);
+    montoEditadoManualmente = false;
+  } else if (montoEditadoManualmente) {
+    const montoBaseManual = Math.max(0, Number(totalInput.value || 0));
+    totalInput.value = Math.max(0, montoBaseManual - descNum).toFixed(2);
+  } else if (descNum > 0) {
+    totalInput.value = '0.00';
+  }
+}
+
 function registrarEventosCotizaciones() {
   const buscarAccesorioInput = document.getElementById('cot-buscar-accesorio');
   const detalleInput = convertirDetalleATextarea();
   const totalInput = document.getElementById('cot-total');
+  const descInput = asegurarCampoDescuentoCotizacion();
 
   buscarAccesorioInput?.addEventListener('input', renderListaAccesoriosCotizacion);
 
@@ -2732,8 +3320,22 @@ function registrarEventosCotizaciones() {
     montoEditadoManualmente = true;
   });
 
+  descInput?.addEventListener('input', () => {
+    descuentoEditadoManualmente = String(descInput.value || '').trim().length > 0;
+    recalcularTotalConDescuento();
+  });
+
+  descInput?.addEventListener('change', () => {
+    descuentoEditadoManualmente = String(descInput.value || '').trim().length > 0;
+    recalcularTotalConDescuento();
+  });
+
   document.getElementById('btn-cot-limpiar-items')?.addEventListener('click', () => {
     itemsCotizacionSeleccionados.clear();
+    resetearConfiguracionesPickerCotizacion();
+    descuentoEditadoManualmente = false;
+    const campoDesc = asegurarCampoDescuentoCotizacion();
+    if (campoDesc) campoDesc.value = '0';
     renderListaAccesoriosCotizacion();
     sincronizarDetalleYTotalDesdeSeleccion({ forzar: true });
   });
@@ -2742,12 +3344,14 @@ function registrarEventosCotizaciones() {
     e.preventDefault();
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const campoDetalle = convertirDetalleATextarea();
+    const campoDescuento = asegurarCampoDescuentoCotizacion();
     const cliente = (document.getElementById('cot-cliente')?.value || '').trim() || 'Cliente WhatsApp';
-    const detalle = (campoDetalle?.value || '').trim();
+    const detalleBase = (campoDetalle?.value || '').trim();
+    const descuentoNum = obtenerDescuentoActualNumero();
     const total = Number(totalInput?.value || 0);
     const estado = document.getElementById('cot-estado')?.value || 'cotizado';
 
-    if (!detalle || Number.isNaN(total) || total < 0) {
+    if (!detalleBase || Number.isNaN(total) || total < 0) {
       alert('Completa el detalle y un monto válido.');
       return;
     }
@@ -2756,11 +3360,15 @@ function registrarEventosCotizaciones() {
 
     try {
       const { lista } = obtenerSeleccionDetallada();
+      const detalleLimpio = limpiarDescuentoDeTextoDetalle(detalleBase);
+      const detalleFinal = descuentoNum > 0
+        ? `${detalleLimpio}\nDescuento: -${monedaSimboloCache} ${descuentoNum.toFixed(2)}`
+        : detalleLimpio;
 
       const payload = {
         fecha: new Date().toISOString(),
         cliente,
-        detalle,
+        detalle: detalleFinal,
         items: lista,
         total,
         estado,
@@ -2775,14 +3383,22 @@ function registrarEventosCotizaciones() {
 
       if (error) throw error;
 
-      cotizacionesCache.unshift(normalizarCotizacionBD(data));
+      const registroNormalizado = normalizarCotizacionBD(data);
+      if (descuentoNum > 0 && (!registroNormalizado.descuento || registroNormalizado.descuento <= 0)) {
+        registroNormalizado.descuento = descuentoNum;
+      }
+
+      cotizacionesCache.unshift(registroNormalizado);
       renderTablaCotizaciones();
 
       itemsCotizacionSeleccionados.clear();
+      resetearConfiguracionesPickerCotizacion();
       detalleEditadoManualmente = false;
       montoEditadoManualmente = false;
+      descuentoEditadoManualmente = false;
       e.target.reset();
       if (campoDetalle) campoDetalle.value = '';
+      if (campoDescuento) campoDescuento.value = '';
       document.getElementById('cot-estado').value = 'cotizado';
       renderListaAccesoriosCotizacion();
       sincronizarDetalleYTotalDesdeSeleccion({ forzar: true });
@@ -3114,9 +3730,10 @@ async function cargarProductos() {
 
   productosCache = data || [];
   const idsValidos = new Set(productosCache.map((p) => Number(p.id)));
-  Array.from(itemsCotizacionSeleccionados.keys()).forEach((id) => {
-    if (!idsValidos.has(Number(id))) {
-      itemsCotizacionSeleccionados.delete(id);
+  Array.from(itemsCotizacionSeleccionados.entries()).forEach(([key, entry]) => {
+    const prodId = typeof entry === 'object' && entry !== null ? Number(entry.prodId) : Number(key);
+    if (!idsValidos.has(prodId)) {
+      itemsCotizacionSeleccionados.delete(key);
     }
   });
 
@@ -3436,12 +4053,15 @@ function rellenarFormularioProducto(prod, { modoClon = false } = {}) {
   activarPestana('sec-productos');
   actualizarVistaPreviaProducto();
 
-  if (modoClon) {
-    const formEl = document.getElementById('form-producto');
-    formEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    nombreInput.focus();
-    nombreInput.select();
-  }
+  const formEl = document.getElementById('form-producto');
+  formEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  requestAnimationFrame(() => {
+    nombreInput?.focus({ preventScroll: true });
+    if (modoClon) {
+      nombreInput?.select();
+    }
+  });
 }
 
 function editarProducto(id) {
@@ -3490,7 +4110,7 @@ async function eliminarProducto(id) {
 // ==========================================
 // 2. CATEGORÍAS Y SUBCATEGORÍAS (parent_id)
 // ==========================================
-let editandoModoCategoria = 'subcategoria'; // 'principal' | 'subcategoria'
+let editandoModoCategoria = 'subcategoria';
 
 function obtenerCategoriasPrincipales() {
   return categoriasCache.filter((c) => c.parent_id === null || c.parent_id === undefined || c.parent_id === '');
