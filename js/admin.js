@@ -13,6 +13,7 @@ const PRESENTACION_POR_DEFECTO = {
   topbar_whatsapp: 'Consultas por WhatsApp',
   hero_titulo: 'Lazos Artesanales',
   hero_subtitulo: 'Diseños únicos, coloridos y llenos de estilo para cada ocasión.',
+  footer_descripcion: 'Accesorios hechos a mano con dedicación. Pedidos y consultas directas por WhatsApp.',
   catalogo_eyebrow: 'UN DETALLE PARA CADA MOMENTO',
   catalogo_titulo: 'Catálogo de Lazos y Accesorios',
   logo_url: 'img/logo.jpeg',
@@ -137,6 +138,197 @@ let hexEditadoManualmente = false;
 let nombreColorEditadoManualmente = false;
 let editandoColorId = null;
 let editandoPresentacionId = null;
+
+// Paginación del Listado de productos en admin (cada 100 artículos)
+const ITEMS_POR_PAGINA_ADMIN = 50;
+let paginaActualProductosAdmin = 1;
+
+function inyectarEstilosPaginacionAdmin() {
+  if (document.getElementById('estilos-paginacion-productos-admin')) return;
+  const style = document.createElement('style');
+  style.id = 'estilos-paginacion-productos-admin';
+  style.textContent = `
+    .admin-products-pagination-slot {
+      width: 100%;
+    }
+    .admin-products-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #fff9fc;
+      border: 1px solid #f4cde1;
+      font-size: 0.86rem;
+      box-sizing: border-box;
+    }
+    .admin-products-pagination--top {
+      margin: 12px 0 14px;
+    }
+    .admin-products-pagination--bottom {
+      margin: 14px 0 8px;
+    }
+    .admin-products-pagination__info {
+      color: #5b5266;
+      font-weight: 500;
+    }
+    .admin-products-pagination__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .admin-products-pagination__btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid #f5bedb;
+      background: #fde8f2;
+      color: #e41878;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.25;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .admin-products-pagination__btn:hover:not(:disabled) {
+      background: #fbd3e6;
+      color: #c81167;
+      border-color: #e41878;
+    }
+    .admin-products-pagination__btn.is-active,
+    .admin-products-pagination__btn.is-active:hover:not(:disabled),
+    .admin-products-pagination__btn[aria-current="page"],
+    .admin-products-pagination__btn[aria-current="page"]:hover:not(:disabled) {
+      background: #e41878;
+      color: #ffffff;
+      border-color: #e41878;
+      box-shadow: 0 2px 8px rgba(228, 24, 120, 0.28);
+    }
+    .admin-products-pagination__btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    @media (max-width: 640px) {
+      .admin-products-pagination {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .admin-products-pagination__controls {
+        margin-left: 0;
+        justify-content: center;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function asegurarContenedoresPaginacionProductosAdmin(tablaEl) {
+  if (!tablaEl) return { topSlot: null, bottomSlot: null };
+
+  let topSlot = document.getElementById('paginacion-productos-admin-top');
+  let bottomSlot = document.getElementById('paginacion-productos-admin-bottom');
+
+  if (!topSlot && tablaEl.parentElement) {
+    topSlot = document.createElement('div');
+    topSlot.id = 'paginacion-productos-admin-top';
+    topSlot.className = 'admin-products-pagination-slot';
+    tablaEl.parentElement.insertBefore(topSlot, tablaEl);
+  }
+
+  if (!bottomSlot && tablaEl.parentElement) {
+    bottomSlot = document.createElement('div');
+    bottomSlot.id = 'paginacion-productos-admin-bottom';
+    bottomSlot.className = 'admin-products-pagination-slot';
+    tablaEl.insertAdjacentElement('afterend', bottomSlot);
+  }
+
+  return { topSlot, bottomSlot };
+}
+
+function obtenerProductosFiltradosAdmin() {
+  const inputBuscador = document.getElementById('admin-buscador');
+  const termino = obtenerTextoBusqueda(inputBuscador?.value || '');
+  if (!termino) return productosCache;
+
+  return productosCache.filter((p) => {
+    const catNombre = obtenerNombreCategoriaProducto(p);
+    const coloresTxt = normalizarListaColoresProducto(p).join(' ');
+    const presTxt = normalizarListaPresentacionesProducto(p).map((it) => it.presentacion).join(' ');
+    const estadoTxt = obtenerInfoEstadoProducto(p.estado).etiqueta;
+    const textoFila = obtenerTextoBusqueda(
+      `${p.nombre || ''} ${p.descripcion || ''} ${p.color || ''} ${coloresTxt} ${presTxt} ${catNombre} ${estadoTxt}`
+    );
+    return textoFila.includes(termino);
+  });
+}
+
+function construirBarraPaginacionProductosAdmin(posicion, inicioIdx, finIdx, totalItems, paginaActual, totalPaginas) {
+  if (totalItems <= 0 || totalPaginas <= 1) return '';
+  const clasePos = posicion === 'top' ? 'admin-products-pagination--top' : 'admin-products-pagination--bottom';
+  const etiqueta = posicion === 'top' ? 'Paginación superior de productos' : 'Paginación inferior de productos';
+
+  return `
+    <nav class="admin-products-pagination ${clasePos}" data-admin-prod-pag="${posicion}" aria-label="${etiqueta}">
+      <span class="admin-products-pagination__info">
+        Mostrando ${inicioIdx + 1}–${finIdx} de ${totalItems} artículos · Página ${paginaActual} de ${totalPaginas}
+      </span>
+      <div class="admin-products-pagination__controls">
+        <button
+          type="button"
+          class="admin-products-pagination__btn"
+          data-admin-prod-page="${paginaActual - 1}"
+          ${paginaActual <= 1 ? 'disabled' : ''}
+        >
+          ← Anterior
+        </button>
+        ${Array.from({ length: totalPaginas }, (_, idx) => idx + 1).map((numPag) => {
+          const esActiva = Number(numPag) === Number(paginaActual);
+          const estiloFucsiaActivo = esActiva
+            ? 'background-color:#e41878;color:#ffffff;border-color:#e41878;'
+            : '';
+          return `
+          <button
+            type="button"
+            class="admin-products-pagination__btn ${esActiva ? 'is-active' : ''}"
+            style="${estiloFucsiaActivo}"
+            data-admin-prod-page="${numPag}"
+            aria-current="${esActiva ? 'page' : 'false'}"
+          >
+            ${numPag}
+          </button>
+        `;
+        }).join('')}
+        <button
+          type="button"
+          class="admin-products-pagination__btn"
+          data-admin-prod-page="${paginaActual + 1}"
+          ${paginaActual >= totalPaginas ? 'disabled' : ''}
+        >
+          Siguiente página →
+        </button>
+      </div>
+    </nav>
+  `;
+}
+
+function vincularEventosPaginacionProductosAdmin(controlesRoot, totalPaginas) {
+  if (!controlesRoot) return;
+  controlesRoot.querySelectorAll('[data-admin-prod-page]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const destino = Number(btn.dataset.adminProdPage) || 1;
+      if (destino < 1 || destino > totalPaginas || destino === paginaActualProductosAdmin) return;
+      paginaActualProductosAdmin = destino;
+      renderTablaProductos();
+      const topSlot = document.getElementById('paginacion-productos-admin-top');
+      const tabla = document.getElementById('tbody-productos')?.closest('table');
+      (topSlot || tabla)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+}
 
 function inyectarEstilosSelectorColorProducto() {
   if (document.getElementById('estilos-color-producto-multi')) return;
@@ -730,6 +922,7 @@ function convertirDetalleATextarea() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   inyectarEstilosSelectorColorProducto();
+  inyectarEstilosPaginacionAdmin();
   convertirDetalleATextarea();
 
   const prodPrecioEl = document.getElementById('prod-precio');
@@ -1854,6 +2047,7 @@ function extraerPresentacionDeFilaBD(row = {}) {
     topbar_whatsapp: pick('topbar_whatsapp', 'barra_whatsapp', 'whatsapp_texto', 'texto_whatsapp') ?? presentacionCache.topbar_whatsapp,
     hero_titulo: pick('hero_titulo', 'titulo_hero') ?? presentacionCache.hero_titulo,
     hero_subtitulo: pick('hero_subtitulo', 'subtitulo_hero') ?? presentacionCache.hero_subtitulo,
+    footer_descripcion: pick('footer_descripcion', 'pie_descripcion', 'descripcion_footer') ?? presentacionCache.footer_descripcion,
     catalogo_eyebrow: pick('catalogo_eyebrow', 'antetitulo_catalogo', 'eyebrow_catalogo') ?? presentacionCache.catalogo_eyebrow,
     catalogo_titulo: pick('catalogo_titulo', 'titulo_catalogo') ?? presentacionCache.catalogo_titulo,
     logo_url: pick('logo_url', 'imagen_logo', 'ruta_logo') ?? presentacionCache.logo_url,
@@ -1872,6 +2066,7 @@ function rellenarFormularioPresentacion(datos = PRESENTACION_POR_DEFECTO) {
   setVal('pres-topbar-wa', datos.topbar_whatsapp);
   setVal('pres-hero-titulo', datos.hero_titulo);
   setVal('pres-hero-subtitulo', datos.hero_subtitulo);
+  setVal('pres-footer-descripcion', datos.footer_descripcion);
   setVal('pres-cat-eyebrow', datos.catalogo_eyebrow);
   setVal('pres-cat-titulo', datos.catalogo_titulo);
   setVal('pres-logo-url', datos.logo_url);
@@ -1892,6 +2087,7 @@ function obtenerValoresFormularioPresentacion() {
     topbar_whatsapp: getVal('pres-topbar-wa', PRESENTACION_POR_DEFECTO.topbar_whatsapp),
     hero_titulo: getVal('pres-hero-titulo', PRESENTACION_POR_DEFECTO.hero_titulo),
     hero_subtitulo: getVal('pres-hero-subtitulo', PRESENTACION_POR_DEFECTO.hero_subtitulo),
+    footer_descripcion: getVal('pres-footer-descripcion', PRESENTACION_POR_DEFECTO.footer_descripcion),
     catalogo_eyebrow: getVal('pres-cat-eyebrow', PRESENTACION_POR_DEFECTO.catalogo_eyebrow),
     catalogo_titulo: getVal('pres-cat-titulo', PRESENTACION_POR_DEFECTO.catalogo_titulo),
     logo_url: getVal('pres-logo-url', PRESENTACION_POR_DEFECTO.logo_url),
@@ -1900,35 +2096,72 @@ function obtenerValoresFormularioPresentacion() {
 }
 
 async function guardarPresentacionEnTabla(nombreTabla, filaActual, candidatosPayload) {
-  if (!filaActual) return { ok: false, error: null };
+  let filaObjetivo = filaActual;
 
-  const idFila = filaActual.id ?? 1;
-
-  for (const cand of candidatosPayload) {
-    const payloadLimpio = {};
-    Object.entries(cand).forEach(([col, val]) => {
-      if (col in filaActual) {
-        payloadLimpio[col] = val;
-      }
-    });
-
-    if (!Object.keys(payloadLimpio).length) continue;
-
-    if ('actualizado_en' in filaActual) {
-      payloadLimpio.actualizado_en = new Date().toISOString();
-    }
-
-    const { error } = await supabase
+  if (!filaObjetivo) {
+    const { data: filas } = await supabase
       .from(nombreTabla)
-      .update(payloadLimpio)
-      .eq('id', idFila);
-
-    if (error) {
-      return { ok: false, error };
-    }
+      .select('*')
+      .order('id', { ascending: true })
+      .limit(1);
+    filaObjetivo = Array.isArray(filas) && filas.length ? filas[0] : null;
   }
 
-  return { ok: true, error: null };
+  const payloadCombinado = {};
+  for (const cand of candidatosPayload) {
+    Object.entries(cand).forEach(([col, val]) => {
+      if (val === undefined) return;
+      if (!filaObjetivo || col in filaObjetivo) {
+        payloadCombinado[col] = val;
+      }
+    });
+  }
+
+  if (!filaObjetivo) {
+    const baseInsert = { ...candidatosPayload[0] };
+    const payloadInsert = nombreTabla === 'presentacion_tienda'
+      ? baseInsert
+      : { id: 1, ...baseInsert };
+    const { data: insertada, error: errInsert } = nombreTabla === 'presentacion_tienda'
+      ? await supabase
+          .from(nombreTabla)
+          .insert([payloadInsert])
+          .select('*')
+          .maybeSingle()
+      : await supabase
+          .from(nombreTabla)
+          .upsert([payloadInsert], { onConflict: 'id' })
+          .select('*')
+          .maybeSingle();
+
+    if (errInsert) {
+      return { ok: false, error: errInsert };
+    }
+    return { ok: true, data: insertada || payloadInsert, error: null };
+  }
+
+  const idFila = filaObjetivo.id ?? 1;
+
+  if (!Object.keys(payloadCombinado).length) {
+    return { ok: false, error: null };
+  }
+
+  if ('actualizado_en' in filaObjetivo) {
+    payloadCombinado.actualizado_en = new Date().toISOString();
+  }
+
+  const { data: actualizada, error } = await supabase
+    .from(nombreTabla)
+    .update(payloadCombinado)
+    .eq('id', idFila)
+    .select('*')
+    .maybeSingle();
+
+  if (error) {
+    return { ok: false, error };
+  }
+
+  return { ok: true, data: actualizada || { ...filaObjetivo, ...payloadCombinado }, error: null };
 }
 
 function registrarEventosPresentacionTienda() {
@@ -1958,6 +2191,7 @@ function registrarEventosPresentacionTienda() {
           topbar_whatsapp: nuevosDatos.topbar_whatsapp,
           hero_titulo: nuevosDatos.hero_titulo,
           hero_subtitulo: nuevosDatos.hero_subtitulo,
+          footer_descripcion: nuevosDatos.footer_descripcion,
           catalogo_eyebrow: nuevosDatos.catalogo_eyebrow,
           catalogo_titulo: nuevosDatos.catalogo_titulo,
           logo_url: nuevosDatos.logo_url,
@@ -1971,6 +2205,7 @@ function registrarEventosPresentacionTienda() {
           barra_whatsapp: nuevosDatos.topbar_whatsapp,
           titulo_hero: nuevosDatos.hero_titulo,
           subtitulo_hero: nuevosDatos.hero_subtitulo,
+          pie_descripcion: nuevosDatos.footer_descripcion,
           antetitulo_catalogo: nuevosDatos.catalogo_eyebrow,
           titulo_catalogo: nuevosDatos.catalogo_titulo,
           ruta_logo: nuevosDatos.logo_url,
@@ -1978,14 +2213,79 @@ function registrarEventosPresentacionTienda() {
         }
       ];
 
-      const { data: sitioRow } = await supabase
+      const { data: presTiendaRows } = await supabase
+        .from('presentacion_tienda')
+        .select('*')
+        .limit(1);
+      const presTiendaRow = Array.isArray(presTiendaRows) && presTiendaRows.length ? presTiendaRows[0] : null;
+
+      let resPresTienda = { ok: false, data: null, error: null };
+      if (presTiendaRow) {
+        resPresTienda = await guardarPresentacionEnTabla('presentacion_tienda', presTiendaRow, candidatos);
+        if (resPresTienda.error) {
+          console.warn('No se pudo actualizar public.presentacion_tienda:', resPresTienda.error);
+        }
+      } else {
+        const payloadPresTiendaInsert = {
+          topbar_envio: nuevosDatos.topbar_envio,
+          topbar_calidad: nuevosDatos.topbar_calidad,
+          topbar_whatsapp: nuevosDatos.topbar_whatsapp,
+          hero_titulo: nuevosDatos.hero_titulo,
+          hero_subtitulo: nuevosDatos.hero_subtitulo,
+          footer_descripcion: nuevosDatos.footer_descripcion,
+          catalogo_eyebrow: nuevosDatos.catalogo_eyebrow,
+          catalogo_titulo: nuevosDatos.catalogo_titulo,
+          logo_url: nuevosDatos.logo_url,
+          banner_url: nuevosDatos.banner_url
+        };
+        const { data: insPresTienda, error: errInsPresTienda } = await supabase
+          .from('presentacion_tienda')
+          .insert([payloadPresTiendaInsert])
+          .select('*')
+          .maybeSingle();
+        if (errInsPresTienda) {
+          console.warn('No se pudo insertar en public.presentacion_tienda:', errInsPresTienda);
+        } else if (insPresTienda) {
+          resPresTienda = { ok: true, data: insPresTienda, error: null };
+        }
+      }
+
+      const { data: sitioRows } = await supabase
         .from('configuracion_sitio')
         .select('*')
-        .eq('id', 1)
-        .maybeSingle();
+        .order('id', { ascending: true })
+        .limit(1);
+      const sitioRow = Array.isArray(sitioRows) && sitioRows.length ? sitioRows[0] : null;
 
       const resSitio = await guardarPresentacionEnTabla('configuracion_sitio', sitioRow, candidatos);
-      if (resSitio.error) throw resSitio.error;
+      if (resSitio.error && !resPresTienda.ok) throw resSitio.error;
+
+      const { data: cfgRows } = await supabase
+        .from('configuracion')
+        .select('*')
+        .limit(1);
+      const cfgRow = Array.isArray(cfgRows) && cfgRows.length ? cfgRows[0] : null;
+
+      if (cfgRow) {
+        const resCfg = await guardarPresentacionEnTabla('configuracion', cfgRow, candidatos);
+        if (resCfg.error) {
+          console.warn('No se pudo sincronizar public.configuracion:', resCfg.error);
+        }
+      }
+
+      if (resSitio.data) {
+        presentacionCache = {
+          ...presentacionCache,
+          ...extraerPresentacionDeFilaBD(resSitio.data)
+        };
+      }
+      if (resPresTienda.data) {
+        presentacionCache = {
+          ...presentacionCache,
+          ...extraerPresentacionDeFilaBD(resPresTienda.data)
+        };
+      }
+      guardarPresentacionEnLocalStorage(presentacionCache);
 
       rellenarFormularioPresentacion(presentacionCache);
       mostrarToastAdmin('Presentación de tienda guardada.');
@@ -3591,8 +3891,15 @@ function aplicarFiltroBuscador() {
 
   if (!panelActivo) return;
 
+  const esPanelProductos =
+    panelActivo.id === 'sec-productos' || Boolean(panelActivo.querySelector('#tbody-productos'));
+
+  if (esPanelProductos) {
+    renderTablaProductos();
+  }
+
   const filas = panelActivo.querySelectorAll(
-    '#tbody-productos tr, #tbody-cotizaciones tr, #sec-categorias tbody tr, #sec-atributos tbody tr, #sec-usuarios tbody tr'
+    '#tbody-cotizaciones tr, #sec-categorias tbody tr, #sec-atributos tbody tr, #sec-usuarios tbody tr'
   );
   filas.forEach((tr) => {
     const esFilaEstado =
@@ -3609,10 +3916,14 @@ function registrarEventosBuscador() {
   const btnLimpiar = document.getElementById('admin-limpiar-busqueda');
   if (!input) return;
 
-  input.addEventListener('input', aplicarFiltroBuscador);
+  input.addEventListener('input', () => {
+    paginaActualProductosAdmin = 1;
+    aplicarFiltroBuscador();
+  });
 
   btnLimpiar?.addEventListener('click', () => {
     input.value = '';
+    paginaActualProductosAdmin = 1;
     aplicarFiltroBuscador();
     input.focus();
   });
@@ -3785,15 +4096,61 @@ function renderTablaProductos() {
   const tbody = document.getElementById('tbody-productos');
   if (!tbody) return;
 
-  if (!productosCache.length) {
-    tbody.innerHTML = '<tr><td colspan="6">No hay productos registrados.</td></tr>';
+  inyectarEstilosPaginacionAdmin();
+
+  const tablaEl = tbody.closest('table');
+  const { topSlot, bottomSlot } = asegurarContenedoresPaginacionProductosAdmin(tablaEl);
+  if (topSlot) topSlot.innerHTML = '';
+  if (bottomSlot) bottomSlot.innerHTML = '';
+
+  const filtrados = obtenerProductosFiltradosAdmin();
+  const totalItems = filtrados.length;
+  const totalPaginas = Math.max(1, Math.ceil(totalItems / ITEMS_POR_PAGINA_ADMIN));
+
+  if (paginaActualProductosAdmin > totalPaginas) {
+    paginaActualProductosAdmin = totalPaginas;
+  }
+  if (paginaActualProductosAdmin < 1) {
+    paginaActualProductosAdmin = 1;
+  }
+
+  const inicioIdx = (paginaActualProductosAdmin - 1) * ITEMS_POR_PAGINA_ADMIN;
+  const finIdx = Math.min(inicioIdx + ITEMS_POR_PAGINA_ADMIN, totalItems);
+  const paginaItems = filtrados.slice(inicioIdx, finIdx);
+
+  if (!paginaItems.length) {
+    const mensajeVacio = productosCache.length
+      ? 'No hay productos que coincidan con la búsqueda.'
+      : 'No hay productos registrados.';
+    tbody.innerHTML = `<tr><td colspan="6">${escapeHtml(mensajeVacio)}</td></tr>`;
     return;
+  }
+
+  if (totalPaginas > 1 && topSlot && bottomSlot) {
+    topSlot.innerHTML = construirBarraPaginacionProductosAdmin(
+      'top',
+      inicioIdx,
+      finIdx,
+      totalItems,
+      paginaActualProductosAdmin,
+      totalPaginas
+    );
+    bottomSlot.innerHTML = construirBarraPaginacionProductosAdmin(
+      'bottom',
+      inicioIdx,
+      finIdx,
+      totalItems,
+      paginaActualProductosAdmin,
+      totalPaginas
+    );
+    vincularEventosPaginacionProductosAdmin(topSlot, totalPaginas);
+    vincularEventosPaginacionProductosAdmin(bottomSlot, totalPaginas);
   }
 
   const bloqueadoAttr = edicionRapidaActiva ? '' : 'disabled';
   const claseBloqueado = edicionRapidaActiva ? '' : 'is-locked';
 
-  tbody.innerHTML = productosCache.map((p) => {
+  tbody.innerHTML = paginaItems.map((p) => {
     const catNombre = obtenerNombreCategoriaProducto(p);
     const esNovedad = Boolean(p.destacado || p.novedad || p.es_novedad);
     const estadoInfo = obtenerInfoEstadoProducto(p.estado);
@@ -3990,8 +4347,6 @@ function renderTablaProductos() {
   tbody.querySelectorAll('[data-del-prod]').forEach((btn) => {
     btn.addEventListener('click', () => eliminarProducto(Number(btn.dataset.delProd)));
   });
-
-  aplicarFiltroBuscador();
 }
 
 function rellenarFormularioProducto(prod, { modoClon = false } = {}) {
@@ -4530,13 +4885,33 @@ function renderTablaCategorias() {
 // 3. CONFIGURACIÓN DEL SITIO
 // ==========================================
 async function cargarConfiguracion() {
-  const { data } = await supabase
-    .from('configuracion_sitio')
-    .select('*')
-    .eq('id', 1)
-    .maybeSingle();
+  const [
+    { data: sitioRows },
+    { data: cfgRows },
+    { data: presTiendaRows }
+  ] = await Promise.all([
+    supabase.from('configuracion_sitio').select('*').order('id', { ascending: true }).limit(1),
+    supabase.from('configuracion').select('*').limit(1),
+    supabase.from('presentacion_tienda').select('*').limit(1)
+  ]);
+  const data = Array.isArray(sitioRows) && sitioRows.length ? sitioRows[0] : null;
+  const cfgRow = Array.isArray(cfgRows) && cfgRows.length ? cfgRows[0] : null;
+  const presTiendaRow = Array.isArray(presTiendaRows) && presTiendaRows.length ? presTiendaRows[0] : null;
 
   if (!data || !Object.keys(data).length) {
+    if (cfgRow) {
+      presentacionCache = {
+        ...presentacionCache,
+        ...extraerPresentacionDeFilaBD(cfgRow)
+      };
+    }
+    if (presTiendaRow) {
+      presentacionCache = {
+        ...presentacionCache,
+        ...extraerPresentacionDeFilaBD(presTiendaRow)
+      };
+    }
+    guardarPresentacionEnLocalStorage(presentacionCache);
     rellenarFormularioPresentacion(presentacionCache);
     rellenarFormularioColoresTienda(coloresTiendaCache);
     return;
@@ -4546,7 +4921,7 @@ async function cargarConfiguracion() {
   nombreMarcaCache = (data.nombre_marca || data.nombre_negocio || 'Camila Accesorios').trim() || 'Camila Accesorios';
   lemaMarcaCache = (data.lema || '').trim();
   whatsappMarcaCache = (data.whatsapp_numero || data.whatsapp || '').trim();
-  logoUrlCache = (data.logo_url || data.imagen_logo || presentacionCache.logo_url || 'img/logo.jpeg').trim();
+  logoUrlCache = (presTiendaRow?.logo_url || data.logo_url || data.imagen_logo || presentacionCache.logo_url || 'img/logo.jpeg').trim();
 
   document.getElementById('cfg-marca').value = nombreMarcaCache;
   document.getElementById('cfg-lema').value = lemaMarcaCache;
@@ -4557,7 +4932,18 @@ async function cargarConfiguracion() {
   document.getElementById('cfg-ig').value = data.url_instagram || data.instagram || '';
   document.getElementById('cfg-tt').value = data.url_tiktok || data.tiktok || '';
 
-  presentacionCache = extraerPresentacionDeFilaBD(data);
+  const presDesdeSitio = extraerPresentacionDeFilaBD(data);
+  const presDesdeCfg = cfgRow ? extraerPresentacionDeFilaBD(cfgRow) : {};
+  const presDesdeTienda = presTiendaRow ? extraerPresentacionDeFilaBD(presTiendaRow) : {};
+
+  presentacionCache = {
+    ...presDesdeSitio,
+    ...(cfgRow?.hero_titulo ? { hero_titulo: String(cfgRow.hero_titulo).trim() } : {}),
+    ...(cfgRow?.hero_subtitulo ? { hero_subtitulo: String(cfgRow.hero_subtitulo).trim() } : {}),
+    ...(cfgRow?.hero_imagen && !data.banner_url && !data.hero_imagen ? { banner_url: presDesdeCfg.banner_url } : {}),
+    ...presDesdeTienda
+  };
+
   guardarPresentacionEnLocalStorage(presentacionCache);
   rellenarFormularioPresentacion(presentacionCache);
 

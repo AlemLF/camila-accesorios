@@ -7,6 +7,8 @@ const CLAVE_VISTOS = 'camila_accesorios_vistos_v1';
 const CLAVE_PRESENTACION = 'camila_presentacion_tienda_v1';
 const CLAVE_COLORES = 'camila_colores_tienda_v1';
 const MAX_VISTOS = 4;
+const ITEMS_POR_PAGINA = 60;
+
 
 const PRESENTACION_POR_DEFECTO = {
   topbar_envio: 'Envíos a todo el Perú',
@@ -14,6 +16,7 @@ const PRESENTACION_POR_DEFECTO = {
   topbar_whatsapp: 'Consultas por WhatsApp',
   hero_titulo: 'Lazos Artesanales',
   hero_subtitulo: 'Diseños únicos, coloridos y llenos de estilo para cada ocasión.',
+  footer_descripcion: 'Accesorios hechos a mano con dedicación. Pedidos y consultas directas por WhatsApp.',
   catalogo_eyebrow: 'UN DETALLE PARA CADA MOMENTO',
   catalogo_titulo: 'Catálogo de Lazos y Accesorios',
   logo_url: 'img/logo.jpeg',
@@ -93,6 +96,7 @@ const state = {
   orden: 'recientes',
   soloNovedades: false,
   soloFavoritos: false,
+  paginaActual: 1,
   favoritosIds: [],
   vistosIds: [],
   presentacion: { ...PRESENTACION_POR_DEFECTO },
@@ -145,6 +149,7 @@ let btnConsultarModelo = null;
 let btnFavoritoModal = null;
 let btnFiltroFavoritos = null;
 let seccionVistosRecientes = null;
+let contenedorPaginacionSuperior = null;
 
 function asegurarEstilosSubcategorias() {
   if (document.getElementById('camila-subcategorias-css')) return;
@@ -753,6 +758,9 @@ function aplicarPresentacionEnTienda(pres = state.presentacion) {
   if (heroTitle && datos.hero_titulo) heroTitle.textContent = datos.hero_titulo;
   if (heroSub && datos.hero_subtitulo) heroSub.textContent = datos.hero_subtitulo;
 
+  const footerDesc = document.getElementById('footer-descripcion');
+  if (footerDesc && datos.footer_descripcion) footerDesc.textContent = datos.footer_descripcion;
+
   const eyebrowEl = document.querySelector('.catalog-eyebrow');
   if (eyebrowEl && datos.catalogo_eyebrow) {
     eyebrowEl.textContent = datos.catalogo_eyebrow;
@@ -1306,6 +1314,7 @@ function fusionarPresentacionDesdeBD(data = {}, actual = state.presentacion) {
     topbar_whatsapp: pick('topbar_whatsapp', 'barra_whatsapp', 'whatsapp_texto', 'texto_whatsapp') ?? actual.topbar_whatsapp,
     hero_titulo: pick('hero_titulo', 'titulo_hero') ?? actual.hero_titulo,
     hero_subtitulo: pick('hero_subtitulo', 'subtitulo_hero') ?? actual.hero_subtitulo,
+    footer_descripcion: pick('footer_descripcion', 'pie_descripcion', 'descripcion_footer') ?? actual.footer_descripcion,
     catalogo_eyebrow: pick('catalogo_eyebrow', 'antetitulo_catalogo', 'eyebrow_catalogo') ?? actual.catalogo_eyebrow,
     catalogo_titulo: pick('catalogo_titulo', 'titulo_catalogo') ?? actual.catalogo_titulo,
     logo_url: pick('logo_url', 'imagen_logo', 'ruta_logo') ?? actual.logo_url,
@@ -1328,26 +1337,28 @@ async function cargarConfiguracion() {
 
   try {
     const [
-      { data: sitio },
-      { data: cfg },
-      { data: presFilas },
+      { data: sitioFilas },
+      { data: cfgFilas },
+      { data: presTiendaFilas },
       { data: colFilas }
     ] = await Promise.all([
-      supabase.from('configuracion_sitio').select('*').limit(1).maybeSingle(),
-      supabase.from('configuracion').select('*').limit(1).maybeSingle(),
-      supabase.from('presentacion').select('*').order('id', { ascending: false }).limit(5),
+      supabase.from('configuracion_sitio').select('*').order('id', { ascending: true }).limit(1),
+      supabase.from('configuracion').select('*').order('id', { ascending: true }).limit(1),
+      supabase.from('presentacion_tienda').select('*').limit(1),
       supabase.from('colores').select('*').order('orden', { ascending: true }).order('id', { ascending: true })
     ]);
 
     state.coloresCatalogo = Array.isArray(colFilas) ? colFilas : [];
 
-    const presFila = Array.isArray(presFilas) && presFilas.length ? presFilas[0] : {};
+    const sitio = Array.isArray(sitioFilas) && sitioFilas.length ? sitioFilas[0] : {};
+    const cfg = Array.isArray(cfgFilas) && cfgFilas.length ? cfgFilas[0] : {};
+    const presTienda = Array.isArray(presTiendaFilas) && presTiendaFilas.length ? presTiendaFilas[0] : {};
     const colFila = seleccionarFilaColoresActiva(colFilas) || {};
 
     const data = {
       ...(cfg || {}),
       ...(sitio || {}),
-      ...(presFila || {})
+      ...(presTienda || {})
     };
 
     if (data && Object.keys(data).length) {
@@ -1754,6 +1765,7 @@ function renderCategorias() {
       }
       state.soloNovedades = false;
       state.soloFavoritos = false;
+      state.paginaActual = 1;
       actualizarControlesFavoritosUI();
       renderCategorias();
       renderSubcategorias();
@@ -1929,15 +1941,246 @@ function filtrarYOrdenar() {
   return lista;
 }
 
+function asegurarEstilosPaginacion() {
+  if (document.getElementById('camila-paginacion-css')) return;
+  const style = document.createElement('style');
+  style.id = 'camila-paginacion-css';
+  style.textContent = `
+    .catalog-pagination {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: #fff9fc;
+      border: 1px solid #f2d5e4;
+    }
+    .catalog-pagination--top {
+      grid-column: auto;
+      display: inline-flex;
+      width: auto;
+      margin-top: 0;
+      margin-bottom: 0;
+      margin-left: auto;
+      justify-content: flex-end;
+      padding: 5px 8px;
+      border-radius: 12px;
+      gap: 5px;
+      position: relative;
+      z-index: 2;
+    }
+    .catalog-pagination--top .catalog-pagination__controls {
+      gap: 4px;
+    }
+    .catalog-pagination--top .catalog-pagination__btn {
+      padding: 5px 8px;
+      font-size: 0.78rem;
+    }
+    .catalog-toolbar-right-slot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex: 1 1 auto;
+      min-width: 0;
+      margin-left: auto;
+    }
+    .catalog-toolbar-right-slot:empty {
+      display: none;
+    }
+    .catalog-pagination__info {
+      font-size: 0.9rem;
+      color: #5a424d;
+      font-weight: 500;
+    }
+    .catalog-pagination__controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .catalog-pagination__btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #f8c6de;
+      background: #fde8f2;
+      color: #e41878;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .catalog-pagination__btn:hover:not(:disabled),
+    .catalog-pagination__btn.is-active {
+      background: #e41878;
+      color: #ffffff;
+      border-color: #e41878;
+    }
+    .catalog-pagination__btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+function alinearPaginacionSuperiorAlBordeDerecho() {
+  if (!contenedorPaginacionSuperior) return;
+
+  const referencia =
+    seccionVistosRecientes && !seccionVistosRecientes.hidden
+      ? seccionVistosRecientes
+      : (els.grid || seccionVistosRecientes);
+
+  contenedorPaginacionSuperior.style.transform = '';
+
+  const pagEl =
+    contenedorPaginacionSuperior.querySelector('.catalog-pagination--top') ||
+    contenedorPaginacionSuperior;
+
+  if (!referencia || !pagEl) return;
+
+  const rectRef = referencia.getBoundingClientRect();
+  const rectPag = pagEl.getBoundingClientRect();
+
+  if (rectRef.width <= 0 || rectPag.width <= 0) return;
+
+  const diferenciaDerecha = Math.round(rectRef.right - rectPag.right);
+  if (Math.abs(diferenciaDerecha) > 1) {
+    contenedorPaginacionSuperior.style.transform = `translateX(${diferenciaDerecha}px)`;
+  }
+}
+
+function asegurarContenedorPaginacionSuperior() {
+  const barraBusquedaOrden =
+    els.selectOrden?.closest('.catalog-toolbar, .toolbar, .search-sort-bar, .filters-top, .catalogo-toolbar, .row, .flex') ||
+    els.inputBuscar?.parentElement?.parentElement ||
+    els.selectOrden?.parentElement?.parentElement;
+
+  if (barraBusquedaOrden) {
+    if (!contenedorPaginacionSuperior) {
+      contenedorPaginacionSuperior = document.createElement('div');
+      contenedorPaginacionSuperior.id = 'paginacion-superior';
+      contenedorPaginacionSuperior.className = 'catalog-toolbar-right-slot';
+      barraBusquedaOrden.appendChild(contenedorPaginacionSuperior);
+    } else if (contenedorPaginacionSuperior.parentElement !== barraBusquedaOrden) {
+      barraBusquedaOrden.appendChild(contenedorPaginacionSuperior);
+    }
+    return contenedorPaginacionSuperior;
+  }
+
+  if (!els.grid) return null;
+  if (!contenedorPaginacionSuperior) {
+    contenedorPaginacionSuperior = document.createElement('div');
+    contenedorPaginacionSuperior.id = 'paginacion-superior';
+    contenedorPaginacionSuperior.className = 'catalog-toolbar-right-slot';
+    els.grid.insertAdjacentElement('beforebegin', contenedorPaginacionSuperior);
+  }
+  return contenedorPaginacionSuperior;
+}
+
+function construirControlesPaginacionHtml(paginaActual, totalPaginas, { superior = false } = {}) {
+  if (totalPaginas <= 1) return '';
+  const extraClase = superior ? ' catalog-pagination--top' : '';
+  const infoHtml = superior
+    ? ''
+    : `<span class="catalog-pagination__info">Mostrando ${((paginaActual - 1) * ITEMS_POR_PAGINA) + 1}–${Math.min(paginaActual * ITEMS_POR_PAGINA, state.productos.length)} de ${state.productos.length} artículos · Página ${paginaActual} de ${totalPaginas}</span>`;
+
+  return `
+    <nav class="catalog-pagination${extraClase}" aria-label="${superior ? 'Paginación superior de productos' : 'Paginación de productos'}">
+      ${infoHtml}
+      <div class="catalog-pagination__controls">
+        <button
+          type="button"
+          class="catalog-pagination__btn"
+          data-pagina="${paginaActual - 1}"
+          ${paginaActual <= 1 ? 'disabled' : ''}
+        >
+          ← Anterior
+        </button>
+        ${Array.from({ length: totalPaginas }, (_, idx) => idx + 1).map((numPag) => `
+          <button
+            type="button"
+            class="catalog-pagination__btn ${numPag === paginaActual ? 'is-active' : ''}"
+            data-pagina="${numPag}"
+            aria-current="${numPag === paginaActual ? 'page' : 'false'}"
+          >
+            ${numPag}
+          </button>
+        `).join('')}
+        <button
+          type="button"
+          class="catalog-pagination__btn"
+          data-pagina="${paginaActual + 1}"
+          ${paginaActual >= totalPaginas ? 'disabled' : ''}
+        >
+          Siguiente página →
+        </button>
+      </div>
+    </nav>
+  `;
+}
+
+function vincularEventosPaginacion(contenedor, totalPaginas) {
+  if (!contenedor) return;
+  contenedor.querySelectorAll('.catalog-pagination__btn[data-pagina]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const destino = Number(btn.dataset.pagina) || 1;
+      if (destino < 1 || destino > totalPaginas || destino === state.paginaActual) return;
+      state.paginaActual = destino;
+      renderCatalogo();
+      document.getElementById('catalogo-seccion')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    });
+  });
+}
+
 function renderCatalogo() {
   if (!els.grid) return;
+  asegurarEstilosPaginacion();
+  const topPagContainer = asegurarContenedorPaginacionSuperior();
 
   const filtrados = filtrarYOrdenar();
   actualizarEstadoBotonesFiltro();
 
+  const totalItems = filtrados.length;
+  const totalPaginas = Math.max(1, Math.ceil(totalItems / ITEMS_POR_PAGINA));
+  if (state.paginaActual > totalPaginas) {
+    state.paginaActual = totalPaginas;
+  }
+  if (state.paginaActual < 1) {
+    state.paginaActual = 1;
+  }
+
+  const inicioIdx = (state.paginaActual - 1) * ITEMS_POR_PAGINA;
+  const finIdx = Math.min(inicioIdx + ITEMS_POR_PAGINA, totalItems);
+  const paginaItems = filtrados.slice(inicioIdx, finIdx);
+
+  if (topPagContainer) {
+    if (totalPaginas > 1 && totalItems > 0) {
+      topPagContainer.innerHTML = construirControlesPaginacionHtml(state.paginaActual, totalPaginas, { superior: true });
+      vincularEventosPaginacion(topPagContainer, totalPaginas);
+      requestAnimationFrame(() => {
+        alinearPaginacionSuperiorAlBordeDerecho();
+      });
+    } else {
+      topPagContainer.style.transform = '';
+      topPagContainer.innerHTML = '';
+    }
+  }
+
   if (els.contadorResultados) {
     const sufijo = state.soloFavoritos ? ' en favoritos' : '';
-    els.contadorResultados.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'producto encontrado' : 'productos encontrados'}${sufijo}`;
+    const rangoTexto = totalItems > ITEMS_POR_PAGINA
+      ? ` (mostrando ${inicioIdx + 1}–${finIdx} de ${totalItems}, pág. ${state.paginaActual}/${totalPaginas})`
+      : '';
+    els.contadorResultados.textContent = `${totalItems} ${totalItems === 1 ? 'producto encontrado' : 'productos encontrados'}${sufijo}${rangoTexto}`;
   }
 
   if (!filtrados.length) {
@@ -1959,7 +2202,43 @@ function renderCatalogo() {
     return;
   }
 
-  els.grid.innerHTML = filtrados.map((prod) => {
+  const paginacionHtml = totalPaginas > 1 ? `
+    <nav class="catalog-pagination" aria-label="Paginación de productos">
+      <span class="catalog-pagination__info">
+        Mostrando ${inicioIdx + 1}–${finIdx} de ${totalItems} artículos · Página ${state.paginaActual} de ${totalPaginas}
+      </span>
+      <div class="catalog-pagination__controls">
+        <button
+          type="button"
+          class="catalog-pagination__btn"
+          data-pagina="${state.paginaActual - 1}"
+          ${state.paginaActual <= 1 ? 'disabled' : ''}
+        >
+          ← Anterior
+        </button>
+        ${Array.from({ length: totalPaginas }, (_, idx) => idx + 1).map((numPag) => `
+          <button
+            type="button"
+            class="catalog-pagination__btn ${numPag === state.paginaActual ? 'is-active' : ''}"
+            data-pagina="${numPag}"
+            aria-current="${numPag === state.paginaActual ? 'page' : 'false'}"
+          >
+            ${numPag}
+          </button>
+        `).join('')}
+        <button
+          type="button"
+          class="catalog-pagination__btn"
+          data-pagina="${state.paginaActual + 1}"
+          ${state.paginaActual >= totalPaginas ? 'disabled' : ''}
+        >
+          Siguiente página →
+        </button>
+      </div>
+    </nav>
+  ` : '';
+
+  els.grid.innerHTML = paginaItems.map((prod) => {
     const imgUrl = prod.imagen_url || 'https://via.placeholder.com/400x400?text=Camila+Accesorios';
     const precioTexto = formatearPrecioTarjeta(prod);
     const favActivo = esFavorito(prod.id);
@@ -2018,6 +2297,11 @@ function renderCatalogo() {
       if (prod) abrirDetalle(prod);
     });
   });
+
+  if (paginacionHtml) {
+    els.grid.insertAdjacentHTML('beforeend', paginacionHtml);
+    vincularEventosPaginacion(els.grid, totalPaginas);
+  }
 }
 
 function abrirDetalle(prod) {
@@ -2045,7 +2329,7 @@ function actualizarEstadoMenu(seccionActiva) {
     let activa = false;
 
     if (seccionActiva === 'inicio') {
-      activa = href === '#inicio';
+      activa = href === '#inicio' || href === '#banner-inicio' || link.id === 'nav-inicio';
     } else if (seccionActiva === 'novedades') {
       activa = esNovedadLink;
     } else if (seccionActiva === 'catalogo') {
@@ -2063,6 +2347,7 @@ function mostrarCatalogoCompleto({ scroll = true } = {}) {
   state.soloFavoritos = false;
   state.categoriaActiva = 'todas';
   state.subcategoriaActiva = 'todas';
+      state.paginaActual = 1;
   actualizarControlesFavoritosUI();
   renderCategorias();
   renderSubcategorias();
@@ -2135,6 +2420,7 @@ els.btnEnviarWhatsapp?.addEventListener('click', () => {
 
 els.selectSubcategoria?.addEventListener('change', (e) => {
   state.subcategoriaActiva = e.target.value;
+      state.paginaActual = 1;
   if (state.subcategoriaActiva !== 'todas') {
     const subObj = state.subcategorias.find((s) => String(s.id) === String(state.subcategoriaActiva));
     if (subObj?.categoria_id) {
@@ -2148,6 +2434,7 @@ els.selectSubcategoria?.addEventListener('change', (e) => {
 
 els.rangoPrecio?.addEventListener('input', (e) => {
   state.precioMax = Number(e.target.value);
+      state.paginaActual = 1;
   if (els.valorPrecio) {
     els.valorPrecio.textContent = formatearPrecio(state.precioMax);
   }
@@ -2156,16 +2443,19 @@ els.rangoPrecio?.addEventListener('input', (e) => {
 
 els.selectColor?.addEventListener('change', (e) => {
   state.colorActivo = e.target.value;
+      state.paginaActual = 1;
   renderCatalogo();
 });
 
 els.inputBuscar?.addEventListener('input', (e) => {
   state.busqueda = e.target.value;
+      state.paginaActual = 1;
   renderCatalogo();
 });
 
 els.selectOrden?.addEventListener('change', (e) => {
   state.orden = e.target.value;
+      state.paginaActual = 1;
   renderCatalogo();
 });
 
@@ -2177,6 +2467,7 @@ document.querySelectorAll('.nav-menu .nav-link').forEach((link) => {
     link.addEventListener('click', () => {
       state.soloNovedades = true;
       state.soloFavoritos = false;
+      state.paginaActual = 1;
       actualizarControlesFavoritosUI();
       renderCatalogo();
       renderizarVistosRecientes();
@@ -2186,14 +2477,24 @@ document.querySelectorAll('.nav-menu .nav-link').forEach((link) => {
     link.addEventListener('click', () => {
       mostrarCatalogoCompleto({ scroll: true });
     });
-  } else if (href === '#inicio') {
-    link.addEventListener('click', () => {
+  } else if (href === '#inicio' || href === '#banner-inicio' || link.id === 'nav-inicio') {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
       state.soloNovedades = false;
       state.soloFavoritos = false;
       actualizarControlesFavoritosUI();
       renderCatalogo();
       renderizarVistosRecientes();
       actualizarEstadoMenu('inicio');
+      const destinoBanner = document.getElementById('banner-inicio') || document.querySelector('.hero');
+      if (destinoBanner) {
+        destinoBanner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      try {
+        history.replaceState(null, '', '#banner-inicio');
+      } catch (_) {}
     });
   } else if (href === '#contacto-seccion') {
     link.addEventListener('click', () => {
@@ -2400,3 +2701,7 @@ function inicializarVisorImagenAmpliada() {
 cargarDatos();
 inicializarLupaDetalle(2.4);
 inicializarVisorImagenAmpliada();
+
+window.addEventListener('resize', () => {
+  alinearPaginacionSuperiorAlBordeDerecho();
+});
